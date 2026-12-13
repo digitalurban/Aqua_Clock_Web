@@ -1,3 +1,7 @@
 node_modules/
 *.png
 .DS_Store
+!apple/AquaClock/Assets.xcassets/**/*.png
+xcuserdata/
+DerivedData/
+*.xcuserstate

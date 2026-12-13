@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Aqua Clock 2: where the fish tell the time, now in 3D</title>
+<meta name="description" content="A planted 3D aquarium whose neon tetras gather every minute to tell the time. The original 2D tank is still there, one tap away. For iPhone, iPad and Mac.">
+<meta name="theme-color" content="#04141c">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Aqua Clock 2: now in 3D">
+<meta property="og:description" content="Where the fish tell the time. A planted 3D tank for iPhone, iPad and Mac, with the original 2D tank one tap away.">
+<meta property="og:image" content="https://digitalurban.org/Aqua_Clock_Web/docs/images/social-card.jpg">
+<meta property="og:url" content="https://digitalurban.org/Aqua_Clock_Web/app/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="apple-itunes-app" content="app-id=6760460959">
+<link rel="icon" href="icon.jpg">
+<link rel="apple-touch-icon" href="icon.jpg">
+<style>
+:root{--bg:#04141c;--bg2:#0a2a42;--ink:#eaf3f7;--soft:rgba(226,240,232,.68);--faint:rgba(226,240,232,.42);--line:rgba(186,222,238,.14);--card:rgba(16,44,62,.55);--accent:#6ec7de;--sand:#e9d6a9}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.wrap{max-width:1140px;margin:0 auto;padding:0 24px;padding-left:max(24px,env(safe-area-inset-left));padding-right:max(24px,env(safe-area-inset-right))}
+.icon{clip-path:inset(1.6% round 22.5%)}
+nav{position:sticky;top:0;z-index:10;background:rgba(4,20,28,.72);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;gap:22px;height:58px}
+nav .brand{display:flex;align-items:center;gap:10px;font-weight:600;text-decoration:none;letter-spacing:-.01em}
+nav .brand img{width:30px;height:30px}
+nav .links{margin-left:auto;display:flex;gap:22px;font-size:15px}
+nav .links a{text-decoration:none;color:var(--soft)}
+nav .links a:hover{color:var(--ink)}
+
+.hero{position:relative;overflow:hidden;min-height:min(92vh,880px);display:flex;align-items:flex-end;background:#0a2a42 url(../docs/images/desktop-clean.jpg) center/cover no-repeat}
+.hero::before{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(4,20,28,.55) 0%,rgba(4,20,28,0) 30%,rgba(4,20,28,0) 45%,rgba(4,20,28,.88) 85%,var(--bg) 100%)}
+.hero .wrap{position:relative;width:100%;padding-top:120px;padding-bottom:64px}
+.hero .icon{width:96px;height:96px;box-shadow:0 18px 40px rgba(0,0,0,.45)}
+.eyebrow{display:inline-flex;align-items:center;gap:9px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--accent);border:1px solid rgba(110,199,222,.3);background:rgba(16,48,64,.5);padding:7px 14px;border-radius:999px;margin:22px 0 18px}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--accent);animation:pulse 2.6s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+.hero h1{font-size:clamp(44px,7.4vw,88px);line-height:1.02;letter-spacing:-.04em;margin:0 0 16px;font-weight:200}
+.hero h1 em{font-style:normal;font-weight:500;color:var(--sand)}
+.hero p.lead{font-size:clamp(18px,2.2vw,22px);color:rgba(234,243,247,.86);max-width:640px;margin:0;font-weight:300;text-shadow:0 1px 12px rgba(0,0,0,.6)}
+.cta{display:flex;gap:14px;flex-wrap:wrap;margin:30px 0 8px;align-items:center}
+.btn{display:inline-flex;align-items:center;gap:10px;padding:12px 22px;border-radius:14px;font-weight:600;text-decoration:none;font-size:16px;min-height:52px}
+.btn.store{background:#fff;color:#04141c}
+.btn.store small{display:block;font-size:11px;font-weight:500;opacity:.7;line-height:1}
+.btn.store b{display:block;font-size:19px;line-height:1.1}
+.btn.ghost{border:1px solid rgba(234,243,247,.3);background:rgba(4,20,28,.35);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.btn.ghost:hover{border-color:var(--accent)}
+.platforms{color:var(--faint);font-size:13px;letter-spacing:.12em;text-transform:uppercase;margin-top:14px}
+
+section{padding:88px 0}
+h2{font-size:clamp(32px,4.4vw,50px);letter-spacing:-.03em;line-height:1.08;margin:0 0 14px;font-weight:300}
+h2 em{font-style:normal;font-weight:500;color:var(--sand)}
+.kick{color:var(--accent);font-weight:600;letter-spacing:.2em;font-size:12px;text-transform:uppercase;margin-bottom:14px}
+.sub{color:var(--soft);font-size:19px;max-width:720px;margin:0;font-weight:300}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:42px}
+.f{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:24px}
+.f .e{font-size:28px}
+.f h3{margin:10px 0 6px;font-size:18px;font-weight:600;letter-spacing:-.01em}
+.f p{margin:0;color:var(--soft);font-size:15.5px}
+
+.two{display:grid;grid-template-columns:1.25fr 1fr;gap:22px;margin-top:42px;align-items:start}
+.tank{margin:0;background:var(--card);border:1px solid var(--line);border-radius:22px;overflow:hidden}
+.tank img{width:100%;display:block;aspect-ratio:16/9.4;object-fit:cover}
+.tank figcaption{padding:18px 22px 20px}
+.tank b{display:block;font-size:18px;font-weight:600;margin-bottom:4px}
+.tank span{color:var(--soft);font-size:15px}
+.tag{display:inline-block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;padding:3px 10px;border-radius:999px;margin-bottom:8px;background:var(--accent);color:#04141c;font-weight:600}
+.tag.old{background:rgba(255,255,255,.12);color:var(--ink)}
+.switch{margin-top:22px;display:flex;gap:14px;align-items:center;color:var(--soft);font-size:15.5px;background:rgba(110,199,222,.08);border:1px solid rgba(110,199,222,.25);border-radius:16px;padding:14px 18px}
+.switch svg{flex:none;width:22px;height:22px;stroke:var(--accent);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+
+.shots{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;padding:40px 24px 24px;margin:0 -24px;scrollbar-width:thin}
+.shots img{height:min(120vw,560px);border-radius:22px;scroll-snap-align:center;box-shadow:0 18px 44px rgba(0,0,0,.5);flex:none;background:#0a2a42}
+.shots.ipad img{height:min(70vw,460px)}
+.tabs{display:flex;gap:8px;margin-top:26px}
+.tabs button{border:1px solid var(--line);background:transparent;border-radius:999px;padding:8px 18px;font:inherit;font-weight:500;font-size:14px;cursor:pointer;color:var(--soft)}
+.tabs button.on{background:var(--ink);color:#04141c;border-color:var(--ink)}
+
+.band{background:linear-gradient(180deg,var(--bg) 0%,var(--bg2) 100%)}
+.faq{margin-top:34px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+details{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 20px}
+details summary{font-weight:600;cursor:pointer;list-style:none}
+details summary::-webkit-details-marker{display:none}
+details summary::after{content:'+';float:right;color:var(--accent);font-weight:600}
+details[open] summary::after{content:'–'}
+details p{color:var(--soft);margin:10px 0 0;font-size:15.5px}
+.credit{margin-top:40px;color:var(--faint);font-size:14.5px;max-width:760px}
+.credit a{color:var(--soft)}
+footer{padding:40px 0 60px;color:var(--faint);font-size:14px;border-top:1px solid var(--line)}
+footer .wrap{display:flex;gap:20px;flex-wrap:wrap;align-items:center}
+footer .r{margin-left:auto;display:flex;gap:18px;flex-wrap:wrap}
+footer a{color:var(--soft);text-decoration:none}
+footer a:hover{color:var(--ink)}
+@media (max-width:860px){.grid{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}.faq{grid-template-columns:1fr}nav .links{display:none}}
+@media (max-width:560px){.grid{grid-template-columns:1fr}section{padding:64px 0}.hero{background-image:url(screens/iphone-1-clock.jpg);background-position:center 30%}}
+@media (prefers-reduced-motion:reduce){.dot{animation:none}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<nav><div class="wrap">
+  <a class="brand" href="#"><img class="icon" src="icon.jpg" alt="">Aqua Clock</a>
+  <div class="links"><a href="#features">Features</a><a href="#tanks">Two tanks</a><a href="#screens">Screenshots</a><a href="#support">Support</a><a href="privacy.html">Privacy</a></div>
+</div></nav>
+
+<header class="hero"><div class="wrap">
+  <img class="icon" src="icon.jpg" alt="Aqua Clock app icon">
+  <div><span class="eyebrow"><span class="dot"></span>Version 2 · now in 3D</span></div>
+  <h1>Where the fish<br><em>tell the time.</em></h1>
+  <p class="lead">A planted freshwater aquarium for iPhone, iPad and Mac. Eighty-four neon tetras drift, feed and shoal, then every minute they gather to spell out the hour.</p>
+  <div class="cta">
+    <a class="btn store" href="https://apps.apple.com/gb/app/aqua-clock/id6760460959"><svg width="22" height="26" viewBox="0 0 17 20" fill="#04141c" aria-hidden="true"><path d="M14.1 10.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9C3.6 4.8 2 5.8 1.1 7.4c-1.9 3.2-.5 8 1.3 10.6.9 1.3 1.9 2.7 3.3 2.6 1.3-.1 1.8-.8 3.4-.8s2 .8 3.4.8c1.4 0 2.3-1.3 3.2-2.6 1-1.5 1.4-2.9 1.4-3-.1 0-2.9-1.1-3-4.4zM11.5 3c.7-.9 1.2-2.1 1.1-3.3-1 0-2.3.7-3 1.6-.7.8-1.3 2-1.1 3.2 1.1.1 2.3-.6 3-1.5z"/></svg><span><small>Download on the</small><b>App Store</b></span></a>
+    <a class="btn ghost" href="../">Try it in your browser →</a>
+  </div>
+  <div class="platforms">iPhone · iPad · Mac · Web</div>
+</div></header>
+
+<section id="features"><div class="wrap">
+  <div class="kick">A living tank</div>
+  <h2>Not a screensaver. <em>An aquarium.</em></h2>
+  <p class="sub">Version 2 rebuilds the tank in real-time 3D: stones and sand, moss and stem plants, light that comes down through the water, and a shoal that behaves like a shoal. Nothing is a loop; every minute is different.</p>
+  <div class="grid">
+    <div class="f"><div class="e">🕐</div><h3>The fish clock</h3><p>For the first fifteen seconds of every minute the neons swim into seven-segment digits, three fish to a segment. Then they break away and get on with their day.</p></div>
+    <div class="f"><div class="e">🐠</div><h3>A pair of clownfish</h3><p>They keep to their patch by the stones, hover, dart and pivot, nose at the rocks, and race the neons to the food.</p></div>
+    <div class="f"><div class="e">🦐</div><h3>Shrimp, snails and crabs</h3><p>Ghost shrimp pick at the sand and flick backwards. Snails cross the glass and shut their shells. Crabs scuttle between the rocks.</p></div>
+    <div class="f"><div class="e">🌅</div><h3>Light through the day</h3><p>The light follows your clock: bright by day, warm at dusk, a deep blue at night. Or pick dawn, day, dusk or night yourself.</p></div>
+    <div class="f"><div class="e">🫧</div><h3>Glassy bubbles</h3><p>A plume from the air stone that widens as it rises, fine bubbles from the pump, and the odd one pearling off a leaf.</p></div>
+    <div class="f"><div class="e">🎛️</div><h3>Your tank, your way</h3><p>More fish or fewer, gentle bubbles or fizzing, creatures on or off, or turn the clock off and keep just the aquarium.</p></div>
+  </div>
+</div></section>
+
+<section id="tanks" class="band"><div class="wrap">
+  <div class="kick">Two tanks, one app</div>
+  <h2>New in 3D. <em>The original</em> still there.</h2>
+  <p class="sub">Aqua Clock opens on the new 3D tank. If you love the first one, the flat, battery-light 2D tank that launched in March 2026 is one tap away, and the app remembers your choice.</p>
+  <div class="two">
+    <figure class="tank"><img src="../docs/images/desktop-clean.jpg" alt="The 3D tank: a planted aquarium with neon tetras spelling the time" loading="lazy"><figcaption><span class="tag">Default</span><b>The 3D tank</b><span>Real-time 3D, 84 neons, clownfish, shrimp, snails and crabs, and light that changes through the day.</span></figcaption></figure>
+    <figure class="tank"><img src="../docs/images/app-march-2026.jpg" alt="The original 2D Aqua Clock tank" loading="lazy"><figcaption><span class="tag old">Original</span><b>The 2D tank</b><span>The first Aqua Clock, unchanged: flat and light on the battery, with its water sound, air pump and flow.</span></figcaption></figure>
+  </div>
+  <div class="switch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg><span>To switch, open <b>Settings</b> (the ⚙ in the 3D tank's controls) and choose <b>Switch to the original 2D tank</b>. In the 2D tank, open ⚙ and tap <b>3D Tank</b> to come back.</span></div>
+</div></section>
+
+<section id="screens"><div class="wrap">
+  <div class="kick">Screenshots</div>
+  <h2>Day, dusk and <em>night.</em></h2>
+  <div class="tabs" role="tablist">
+    <button class="on" data-d="iphone">iPhone</button>
+  </div>
+  <div class="shots" id="shots"></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <div class="kick">Calm by design</div>
+  <h2>Made to <em>leave running.</em></h2>
+  <p class="sub">Stand it on a nightstand, prop an iPad on the shelf, or keep it in a window on your Mac. A clock you will actually want to look at.</p>
+  <div class="grid">
+    <div class="f"><div class="e">✈️</div><h3>Works offline</h3><p>Both tanks live entirely on your device. No connection needed, ever.</p></div>
+    <div class="f"><div class="e">🔒</div><h3>No data collected</h3><p>No sign-in, no analytics, no ads, no tracking. Your settings stay on your device.</p></div>
+    <div class="f"><div class="e">🌙</div><h3>Screen stays on</h3><p>The app keeps the screen awake while it is open, so the clock is there when you glance at it.</p></div>
+  </div>
+</div></section>
+
+<section id="support"><div class="wrap">
+  <div class="kick">Support</div>
+  <h2>Questions and help.</h2>
+  <p class="sub">Something not right, or an idea for the tank? Open an issue on <a href="https://github.com/digitalurban/Aqua_Clock_Web/issues">GitHub</a> and we'll take a look.</p>
+  <div class="faq">
+    <details><summary>How do I read the clock?</summary><p>Watch the tank for the first fifteen seconds of each minute. The neons form four seven-segment digits, hours then minutes; on an iPhone held upright the hours sit above the minutes. Tap the clock icon to gather them straight away.</p></details>
+    <details><summary>Where are the controls?</summary><p>The tank fills the screen. Touch it (or move the mouse on a Mac) and four icons appear for a few seconds: show the time, feed the fish, change the light, and settings.</p></details>
+    <details><summary>How do I go back to the original tank?</summary><p>Open Settings and choose “Switch to the original 2D tank”. The 2D tank's own ⚙ menu has a “3D Tank” button to come back. The app opens on whichever you used last.</p></details>
+    <details><summary>Will the 3D tank drain my battery?</summary><p>It does more work than the 2D tank. Phones and tablets get a lighter drawing profile automatically, and you can choose Lite in Settings. For a whole night on battery, the original 2D tank is the gentlest; on a charger either is fine.</p></details>
+    <details><summary>Can I have just an aquarium?</summary><p>Yes. Turn off Clock mode in Settings and the fish never form the time.</p></details>
+    <details><summary>Does it work offline?</summary><p>Yes. Everything is inside the app. It makes no network requests.</p></details>
+  </div>
+  <p class="credit">The 3D tank is built on <a href="https://github.com/chaseleantj/desktop-habitats">Desktop Habitats</a> by Chase Lean (MIT), whose substrate, stones, planting and water light are used with thanks. Rendering by <a href="https://threejs.org">three.js</a>. Textures from <a href="https://polyhaven.com">Poly Haven</a> (CC0). The story of the first version: <a href="https://connected-environments.org/blog/2026-03-20-aqua-clock-vibe-coding-boids-fish-tell-time/">Multi-Model Vibe Coding, Boids, and the Fish That Tell the Time</a>.</p>
+</div></section>
+
+<footer><div class="wrap">
+  <span>© <span id="y"></span> Aqua Clock · digitalurban</span>
+  <div class="r"><a href="privacy.html">Privacy</a><a href="#support">Support</a><a href="https://github.com/digitalurban/Aqua_Clock_Web">GitHub</a><a href="../">Web version</a></div>
+</div></footer>
+
+<script>
+document.getElementById('y').textContent = new Date().getFullYear();
+const N = ['1-clock', '2-dusk', '3-night', '4-dawn', '5-shoal', '6-classic'];
+const ALT = { '1-clock': 'the shoal spelling the time by day', '2-dusk': 'the tank at dusk', '3-night': 'the tank at night', '4-dawn': 'the tank at dawn', '5-shoal': 'the shoal swimming between the minutes', '6-classic': 'the original 2D tank' };
+const shots = document.getElementById('shots');
+function show(d) {
+  shots.className = 'shots ' + d;
+  shots.innerHTML = N.map(n => `<img loading="lazy" src="screens/${d}-${n}.jpg" alt="Aqua Clock on ${d}: ${ALT[n]}">`).join('');
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.d === d));
+}
+document.querySelector('.tabs').onclick = e => { const b = e.target.closest('button'); if (b) show(b.dataset.d); };
+show('iphone');
+</script>
+</body>
+</html>

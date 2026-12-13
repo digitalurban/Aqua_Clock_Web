@@ -64,11 +64,13 @@ build anything on top of it.
 
 **[Aqua Clock on the App Store](https://apps.apple.com/gb/app/aqua-clock/id6760460959)** · [Aqua-Clock_Info](https://github.com/digitalurban/Aqua-Clock_Info), the app's site.
 
-The app and this page tell the time the same way, but they are different builds. The app is
-a native 2D scene made to sit on a nightstand all night. This is a 3D scene rendered live in
-the browser: more realistic, nothing to install, and heavier. Leaving that much GPU work
-running all night on a phone is the reason it is not simply *in* the app; see
-[docs/DEVICE-TESTING.md](docs/DEVICE-TESTING.md).
+**Version 2 of the app is this tank.** The iPhone, iPad and Mac app in [`apple/`](apple/) bundles this page
+(offline, with three.js inside) as the new default, and keeps the original 2D tank (in [`classic/`](classic/),
+built from [Aquarium-Time](https://github.com/digitalurban/Aquarium-Time)) one tap away in Settings, for anyone
+who wants the lighter tank on a nightstand all night; see [docs/DEVICE-TESTING.md](docs/DEVICE-TESTING.md).
+The app's page, with screenshots, support and privacy, is at [app/](app/)
+([digitalurban.org/Aqua_Clock_Web/app/](https://digitalurban.org/Aqua_Clock_Web/app/)); the listing copy is in
+[app/APP_STORE.md](app/APP_STORE.md) and the release steps in [apple/README.md](apple/README.md).
 
 ## Try it
 
