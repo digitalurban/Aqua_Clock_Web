@@ -75,6 +75,9 @@ h2 em{font-style:normal;font-weight:500;color:var(--sand)}
 .shots{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;padding:40px 24px 24px;margin:0 -24px;scrollbar-width:thin}
 .shots img{height:min(120vw,560px);border-radius:22px;scroll-snap-align:center;box-shadow:0 18px 44px rgba(0,0,0,.5);flex:none;background:#0a2a42}
 .shots.ipad img{height:min(70vw,460px)}
+.preview{display:flex;gap:34px;align-items:center;margin-top:34px}
+.preview video{height:min(120vw,560px);aspect-ratio:886/1920;border-radius:26px;background:#0a2a42;box-shadow:0 18px 44px rgba(0,0,0,.5);flex:none}
+@media (max-width:640px){.preview{flex-direction:column;align-items:flex-start}}
 .tabs{display:flex;gap:8px;margin-top:26px}
 .tabs button{border:1px solid var(--line);background:transparent;border-radius:999px;padding:8px 18px;font:inherit;font-weight:500;font-size:14px;cursor:pointer;color:var(--soft)}
 .tabs button.on{background:var(--ink);color:#04141c;border-color:var(--ink)}
@@ -145,8 +148,9 @@ footer a:hover{color:var(--ink)}
 <section id="screens"><div class="wrap">
   <div class="kick">Screenshots</div>
   <h2>Day, dusk and <em>night.</em></h2>
+  <div class="preview"><video src="preview/aqua-clock-preview-iphone.mp4" poster="screens/iphone-1-clock.jpg" controls playsinline preload="none" aria-label="Aqua Clock app preview"></video><p class="sub">Thirty seconds in the tank: the shoal gathers into the time, the light turns to night, the fish break away at dusk, and the original 2D tank is still there.</p></div>
   <div class="tabs" role="tablist">
-    <button class="on" data-d="iphone">iPhone</button>
+    <button class="on" data-d="iphone">iPhone</button><button data-d="ipad">iPad</button>
   </div>
   <div class="shots" id="shots"></div>
 </div></section>
