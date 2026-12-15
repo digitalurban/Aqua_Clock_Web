@@ -416,7 +416,7 @@
       /* ---- inside the iPhone, iPad and Mac app: the tank and nothing else, and a way to the original 2D tank ---- */
       .apponly { display: none; }
       body.inapp .apponly { display: block; }
-      body.inapp #fu-exit { display: none; }
+      #fu-exit { display: none; }
       .set-switch { margin-top: 8px; width: 100%; padding: 10px 0; border-radius: 999px; border: 1px solid rgba(110, 199, 222, 0.4); background: rgba(110, 199, 222, 0.12); color: var(--ink); font: inherit; cursor: pointer; }
       .set-switch:hover { background: rgba(110, 199, 222, 0.22); }
       body.full.idle, body.full.idle canvas { cursor: none; }
@@ -437,7 +437,7 @@
       }
     </script>
   </head>
-  <body>
+  <body class="full">
     <script>
       // In the Aqua Clock app (a WKWebView with an 'aquaclock' message handler) the page is the tank alone.
       if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.aquaclock) document.body.classList.add('inapp');
@@ -11373,41 +11373,33 @@ async function createRiverscape(canvas, options = {}) {
         }
         const inApp = body.classList.contains('inapp');
         function setFull(on, gesture) {
-          if (!on && inApp) return;   // in the app there is no page behind the tank to go back to
-          body.classList.toggle('full', on);
+          // tank.html is always pure full-screen tank with no landing text overlay
+          body.classList.add('full');
           window.dispatchEvent(new Event('aqua-layout'));
-          if (on) {
-            wake();
-            // Real fullscreen where the browser has it. iPhone Safari does not, and
-            // an embedding frame may forbid it: the text is hidden either way.
+          wake();
+          if (gesture) {
             const req = root.requestFullscreen || root.webkitRequestFullscreen;
-            if (gesture && req && !fsEl()) {
+            const exit = document.exitFullscreen || document.webkitExitFullscreen;
+            if (fsEl() && exit) {
+              try { const p = exit.call(document); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+              viaApi = false;
+            } else if (req) {
               try { const p = req.call(root); viaApi = true; if (p && p.catch) p.catch(() => { viaApi = false; }); } catch (e) { viaApi = false; }
             }
-          } else {
-            clearTimeout(timer); body.classList.remove('awake', 'idle');
-            const exit = document.exitFullscreen || document.webkitExitFullscreen;
-            if (fsEl() && exit) { try { const p = exit.call(document); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
-            viaApi = false;
           }
         }
         $('fullview').addEventListener('click', () => setFull(true, true));
         const fv2 = $('fullview2'); if (fv2) fv2.addEventListener('click', () => setFull(true, true));
-        $('fu-exit').addEventListener('click', () => setFull(false));
+        $('fu-exit').addEventListener('click', () => setFull(true, true));
         $('fu-time').addEventListener('click', () => { $('showtime').click(); wake(); });
         $('fu-feed').addEventListener('click', () => { $('feed').click(); wake(); });
-        // leaving real fullscreen with the browser's own Esc should leave this view too
-        const onFsChange = () => { if (!fsEl() && viaApi && body.classList.contains('full')) setFull(false); };
-        document.addEventListener('fullscreenchange', onFsChange);
-        document.addEventListener('webkitfullscreenchange', onFsChange);
         window.addEventListener('keydown', (e) => {
-          if (e.key === 'Escape' && body.classList.contains('full') && !body.classList.contains('settings-open')) setFull(false);
-          else if ((e.key === 'f' || e.key === 'F') && !e.metaKey && !e.ctrlKey && !e.altKey) setFull(!body.classList.contains('full'), true);
+          if ((e.key === 'f' || e.key === 'F') && !e.metaKey && !e.ctrlKey && !e.altKey) setFull(true, true);
           wake();
         });
         for (const type of ['pointermove', 'pointerdown', 'touchstart']) window.addEventListener(type, wake, { passive: true });
-        // a link straight into it, for a nightstand bookmark or a home-screen icon
-        if (inApp || location.hash === '#full' || new URLSearchParams(location.search).get('view') === 'full') setFull(true, false);
+        // Always open straight into the pure full-screen 3D tank
+        setFull(true, false);
         // the app keeps the original 2D tank too: this asks it to switch, and it remembers the choice
         const classic = $('set-classic');
         if (classic) classic.addEventListener('click', () => { try { window.webkit.messageHandlers.aquaclock.postMessage({ tank: 'classic' }); } catch (e) { /* not in the app */ } });
