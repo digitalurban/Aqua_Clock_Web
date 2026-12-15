@@ -518,7 +518,7 @@
         <label class="toggle"><span>Rimless 3D tank</span><input type="checkbox" id="set-rimless" /><i></i></label>
         <label class="toggle"><span>Calm bubble sound</span><input type="checkbox" id="set-sound" /><i></i></label>
         <label class="toggle"><span>Clock mode</span><input type="checkbox" id="set-clock" /><i></i></label>
-        <div class="set-hint">1-finger drag to orbit · 2-finger drag to pan &amp; pinch to zoom · Double-tap any fish or crab to follow (or empty water to reset).</div>
+        <div class="set-hint" id="set-controls-hint">1-finger drag to orbit · 2-finger drag to pan &amp; pinch to zoom · Double-tap any fish or crab to follow (or empty water to reset).</div>
       </div>
 
       <div class="set-card">
@@ -10412,7 +10412,7 @@ async function createRiverscape(canvas, options = {}) {
   function onPointerDown(event) {
     if (event.target !== canvas) return;
     if (document.body.classList.contains('settings-open')) return;
-    if (event.button === 2 || (event.button === 0 && event.shiftKey)) {
+    if (event.button === 2 || (event.button === 0 && (event.shiftKey || event.altKey))) {
       panning = true;
       dragging = false;
       panPrevX = event.clientX;
@@ -11510,6 +11510,25 @@ async function createRiverscape(canvas, options = {}) {
         else if ((e.key === 's' || e.key === 'S') && !e.metaKey && !e.ctrlKey && !e.altKey && !/^(INPUT|TEXTAREA)$/.test((e.target || {}).tagName || '')) openSettings(!settingsOpen());
       }, true);
       applySettings();
+      // Enhanced macOS native bridge: connects Mac menu bar commands & keyboard shortcuts to the live 3D aquarium
+      {
+        const isMacApp = new URLSearchParams(location.search).get('mac') === '1' || /Mac/i.test(navigator.platform || '');
+        const ch = $s('set-controls-hint');
+        if (isMacApp && ch) ch.textContent = 'Drag to orbit · Pinch or scroll to zoom · Right-drag or Option/Shift+drag to pan · Double-click any fish or crab to follow · ⌘, Settings.';
+      }
+      window.__aquaMac = {
+        showTime() { if (habitat) { habitat.showTime(); showLight('Showing time'); } },
+        feed() { if (habitat) { habitat.feed(); showLight('Feeding the fish'); } },
+        cycleFollow() { if (habitat && habitat.cycleFollow) habitat.cycleFollow(); },
+        resetView() { if (habitat && habitat.resetView) { habitat.resetView(); showLight('Front Clock View'); } },
+        toggleRimless() { settings.rimless = !settings.rimless; changed(); showLight(settings.rimless ? 'Rimless 3D Tank' : 'Full-Frame Tank'); },
+        toggleBiome() { settings.biome = settings.biome === 'saltwater' ? 'freshwater' : 'saltwater'; changed(); showLight(settings.biome === 'saltwater' ? 'Saltwater Reef' : 'Freshwater Tank'); },
+        toggleClock() { settings.clock = !settings.clock; changed(); showLight(settings.clock ? 'Clock Mode On' : 'Free-Swim Mode'); },
+        cycleLight() { if (habitat) showLight(habitat.cycleLight()); },
+        toggleSound() { soundscape.toggle(true); },
+        toggleSettings() { openSettings(!settingsOpen()); },
+        openSettings() { openSettings(true); },
+      };
       // Tell the scene how much of each edge the phone's notch and corners take, so the pump (which hangs
       // near the left edge) is not hidden under them. env() can only be read through an element's style.
       const safeProbe = document.createElement('div');

@@ -52,10 +52,16 @@ struct TankView: UIViewRepresentable {
         if #available(iOS 16.4, macCatalyst 16.4, *) { web.isInspectable = true }   // Safari > Develop
         #endif
         context.coordinator.web = web
+        #if targetEnvironment(macCatalyst)
+        Task { @MainActor in MacBridge.shared.web = web }
+        #endif
         var url = tank.url
+        #if targetEnvironment(macCatalyst)
+        if tank == .threeD, let macUrl = URL(string: url.absoluteString + "?mac=1&quality=rich") { url = macUrl }
+        #endif
         #if DEBUG
         // For screenshots: launch with `-query "?light=dusk"` to open the tank at one look.
-        if let q = UserDefaults.standard.string(forKey: "query"), let u = URL(string: url.absoluteString + q) { url = u }
+        if let q = UserDefaults.standard.string(forKey: "query"), let u = URL(string: tank.url.absoluteString + q) { url = u }
         #endif
         web.load(URLRequest(url: url))
         return web

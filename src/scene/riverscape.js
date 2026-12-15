@@ -2157,7 +2157,7 @@ export async function createRiverscape(canvas, options = {}) {
   function onPointerDown(event) {
     if (event.target !== canvas) return;
     if (document.body.classList.contains('settings-open')) return;
-    if (event.button === 2 || (event.button === 0 && event.shiftKey)) {
+    if (event.button === 2 || (event.button === 0 && (event.shiftKey || event.altKey))) {
       panning = true;
       dragging = false;
       panPrevX = event.clientX;
