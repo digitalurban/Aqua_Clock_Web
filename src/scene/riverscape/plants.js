@@ -147,20 +147,48 @@ export function createPlants(scene, {
   backgroundDensity = 0.7, backgroundRows = 20, backgroundCols = 2, animatedShadows = true, obstacles = [],
 } = {}) {
   const batch = new GeometryBatch();
+  // Precompute exact inverse transforms for rotated boulders so both root placement and
+  // final foliage vertices wrap cleanly outside every rock's true 3D rotated shape.
+  const rockColliders = obstacles.map((o) => {
+    if (o.mesh) {
+      o.mesh.updateMatrix();
+      return {
+        isMesh: true,
+        mat: o.mesh.matrix.clone(),
+        inv: o.mesh.matrix.clone().invert(),
+        center: o.center,
+        radius: o.radius,
+      };
+    }
+    return { isMesh: false, center: o.center, radius: o.radius };
+  });
+  const _tmp = new THREE.Vector3();
   // Push any plant root out of rock footprints so rosettes & leaves never sprout inside boulders
-  const nudgeClear = (x, z, pad = 0.22) => {
+  const nudgeClear = (x, z, pad = 0.28) => {
     let px = x, pz = z;
     for (let pass = 0; pass < 3; pass++) {
-      for (const o of obstacles) {
-        const rx = (o.mesh ? o.mesh.scale.x : o.radius) + pad;
-        const rz = (o.mesh ? o.mesh.scale.z : o.radius) + pad;
-        const dx = px - o.center.x, dz = pz - o.center.z;
-        const q = (dx * dx) / (rx * rx) + (dz * dz) / (rz * rz);
-        if (q < 1) {
-          const d = Math.sqrt(q) || 0.001;
-          const k = 1.04 / d;
-          px = o.center.x + dx * k;
-          pz = o.center.z + dz * k;
+      for (const r of rockColliders) {
+        if (r.isMesh) {
+          _tmp.set(px, groundHeight(px, pz) + 0.25, pz).applyMatrix4(r.inv);
+          const horiz = Math.hypot(_tmp.x, _tmp.z);
+          const limit = 1.22 + pad * 0.22;
+          if (horiz < limit && Math.abs(_tmp.y) < 1.25) {
+            const k = (limit + 0.05) / (horiz || 0.001);
+            _tmp.x *= k;
+            _tmp.z *= k;
+            _tmp.applyMatrix4(r.mat);
+            px = _tmp.x;
+            pz = _tmp.z;
+          }
+        } else {
+          const rad = r.radius + pad;
+          const dx = px - r.center.x, dz = pz - r.center.z;
+          const d = Math.hypot(dx, dz);
+          if (d < rad) {
+            const k = (rad + 0.04) / (d || 0.001);
+            px = r.center.x + dx * k;
+            pz = r.center.z + dz * k;
+          }
         }
       }
     }
@@ -278,37 +306,49 @@ export function createPlants(scene, {
     [-8.55, -3.3, 6.1, 5],
   ])
     ribbonRosette(batch, x, z, height, leaves);
-  // Wrap any foliage vertices (grass, ferns, broadleaf, stems) cleanly around rock ellipsoids
-  // so no leaf or stem ever pokes through a boulder.
-  if (obstacles.length) {
-    const pos = batch.positions;
-    const rocks = obstacles.map((o) => ({
-      cx: o.center.x,
-      cy: o.mesh ? o.mesh.position.y : o.center.y,
-      cz: o.center.z,
-      rx: (o.mesh ? o.mesh.scale.x : o.radius) * 1.10 + 0.08,
-      ry: (o.mesh ? o.mesh.scale.y : o.radius) * 1.10 + 0.08,
-      rz: (o.mesh ? o.mesh.scale.z : o.radius) * 1.10 + 0.08,
-    }));
-    for (let i = 0; i < pos.length; i += 3) {
-      let vx = pos[i], vy = pos[i + 1], vz = pos[i + 2];
-      for (const r of rocks) {
-        const dx = (vx - r.cx) / r.rx;
-        const dy = (vy - r.cy) / r.ry;
-        const dz = (vz - r.cz) / r.rz;
-        const q = dx * dx + dy * dy + dz * dz;
-        if (q < 1) {
-          const d = Math.sqrt(q) || 0.001;
-          const k = 1.03 / d;
-          vx = r.cx + dx * k * r.rx;
-          vy = Math.max(vy, r.cy + dy * k * r.ry);
-          vz = r.cz + dz * k * r.rz;
+  // Wrap any foliage vertices (grass, ferns, broadleaf, stems) cleanly around every rotated
+  // rock in its exact local space, and curve tall tips smoothly beneath the water surface
+  // so no leaf ever pokes through a boulder or out of the top/sides of the Rimless tank.
+  const pos = batch.positions;
+  for (let i = 0; i < pos.length; i += 3) {
+    let vx = pos[i], vy = pos[i + 1], vz = pos[i + 2];
+    if (rockColliders.length) {
+      for (let pass = 0; pass < 2; pass++) {
+        for (const r of rockColliders) {
+          if (r.isMesh) {
+            _tmp.set(vx, vy, vz).applyMatrix4(r.inv);
+            const len = _tmp.length();
+            if (len < 1.24) {
+              const k = 1.28 / (len || 0.001);
+              _tmp.multiplyScalar(k);
+              _tmp.applyMatrix4(r.mat);
+              vx = _tmp.x;
+              vy = Math.max(vy, _tmp.y);
+              vz = _tmp.z;
+            }
+          } else {
+            const dx = vx - r.center.x, dy = vy - r.center.y, dz = vz - r.center.z;
+            const d = Math.hypot(dx, dy, dz);
+            const rad = r.radius + 0.14;
+            if (d < rad) {
+              const k = (rad + 0.04) / (d || 0.001);
+              vx = r.center.x + dx * k;
+              vy = Math.max(vy, r.center.y + dy * k);
+              vz = r.center.z + dz * k;
+            }
+          }
         }
       }
-      pos[i] = vx;
-      pos[i + 1] = vy;
-      pos[i + 2] = vz;
     }
+    if (vy > 9.05) {
+      const over = vy - 9.05;
+      vy = 9.05 + 0.68 * (1 - Math.exp(-over * 1.35));
+      vx += FLOW_DIRECTION.x * over * 0.35;
+      vz += FLOW_DIRECTION.z * over * 0.35;
+    }
+    pos[i] = Math.max(-10.52, Math.min(10.52, vx));
+    pos[i + 1] = vy;
+    pos[i + 2] = Math.max(-6.82, Math.min(3.82, vz));
   }
   const mesh = new THREE.Mesh(batch.geometry(), foliageMaterial());
   mesh.name = 'Aquatic planting';

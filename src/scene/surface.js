@@ -21,38 +21,38 @@ const rand = (a, b) => a + Math.random() * (b - a);
 
 const SURFACE_VERT = /* glsl */ `
   uniform float uTime;
+  uniform float uTankClip;
   varying vec3 vW;
   varying vec3 vN;
   varying float vWave;
   #include <fog_pars_vertex>
 
-  // Multi-directional Gerstner-style wave height & analytical partial derivatives
-  // so the underside of the water has real 3D physical curvature and smooth specular reflections.
+  // Calm aquarium capillary ripples — gentle micro-undulation damped smoothly at the glass walls
+  // so the waterline stays level and realistic in Rimless mode instead of billowing like an ocean.
   vec3 waveSample(vec2 p, float t) {
     float h = 0.0;
     float dx = 0.0;
     float dz = 0.0;
 
-    // 4 overlapping capillary & return-flow wave trains
     float p1 = dot(p, vec2(0.55, 0.28)) - t * 1.15;
-    h += sin(p1) * 0.085;
-    dx += cos(p1) * 0.085 * 0.55;
-    dz += cos(p1) * 0.085 * 0.28;
+    h += sin(p1) * 0.022;
+    dx += cos(p1) * 0.045 * 0.55;
+    dz += cos(p1) * 0.045 * 0.28;
 
     float p2 = dot(p, vec2(-0.42, 0.68)) - t * 1.45 + 1.3;
-    h += sin(p2) * 0.060;
-    dx += cos(p2) * 0.060 * -0.42;
-    dz += cos(p2) * 0.060 * 0.68;
+    h += sin(p2) * 0.015;
+    dx += cos(p2) * 0.034 * -0.42;
+    dz += cos(p2) * 0.034 * 0.68;
 
     float p3 = dot(p, vec2(1.05, -0.78)) - t * 1.95 + 2.7;
-    h += sin(p3) * 0.032;
-    dx += cos(p3) * 0.032 * 1.05;
-    dz += cos(p3) * 0.032 * -0.78;
+    h += sin(p3) * 0.009;
+    dx += cos(p3) * 0.022 * 1.05;
+    dz += cos(p3) * 0.022 * -0.78;
 
     float p4 = dot(p, vec2(-0.92, -1.15)) - t * 2.35 + 0.8;
-    h += sin(p4) * 0.022;
-    dx += cos(p4) * 0.022 * -0.92;
-    dz += cos(p4) * 0.022 * -1.15;
+    h += sin(p4) * 0.006;
+    dx += cos(p4) * 0.016 * -0.92;
+    dz += cos(p4) * 0.016 * -1.15;
 
     return vec3(h, dx, dz);
   }
@@ -61,12 +61,18 @@ const SURFACE_VERT = /* glsl */ `
     vec3 pos = position;
     vec4 worldBase = modelMatrix * vec4(pos, 1.0);
     vec3 w = waveSample(worldBase.xz, uTime);
-    pos.y += w.x;
+    float edgeDamp = 1.0;
+    if (uTankClip > 0.5) {
+      float dxEdge = smoothstep(10.76, 9.6, abs(worldBase.x));
+      float dzEdge = smoothstep(-7.06, -5.9, worldBase.z) * smoothstep(4.06, 2.9, worldBase.z);
+      edgeDamp = 0.12 + 0.88 * dxEdge * dzEdge;
+    }
+    pos.y += w.x * edgeDamp;
     vec4 world = modelMatrix * vec4(pos, 1.0);
     vW = world.xyz;
     // Downward-facing normal (surface viewed from underwater)
     vN = normalize(vec3(w.y, -1.0, w.z));
-    vWave = w.x;
+    vWave = w.x * edgeDamp;
     vec4 mvPosition = viewMatrix * world;
     gl_Position = projectionMatrix * mvPosition;
     #include <fog_vertex>
@@ -131,47 +137,47 @@ const SURFACE_FRAG = /* glsl */ `
     if (fromAbove) n = -n;
 
     float cosTheta = clamp(dot(n, viewDir), 0.0, 1.0);
-    // Physical water Fresnel (Schlick) — crystal clear when looking through, silvery mirror at grazing angles
-    float fresnel = pow(1.0 - cosTheta, 3.6);
-    float snell = smoothstep(0.18, 0.62, cosTheta);
+    // Physical water Fresnel (Schlick) — glass-clear looking through, liquid mirror at grazing angles
+    float fresnel = pow(1.0 - cosTheta, 4.2);
+    float snell = smoothstep(0.16, 0.58, cosTheta);
 
-    // Reflected overhead LED bar & crisp mercury-like wave-crest specular glints
-    float ledStreak = exp(-pow((vW.z + 0.9 + n.z * 2.8) * 0.55, 2.0)) * smoothstep(9.6, 6.0, abs(vW.x));
+    // Subtle reflected overhead LED bar & razor-sharp mercury-like wave-crest specular glints
+    float ledStreak = exp(-pow((vW.z + 1.0 + n.z * 2.2) * 0.72, 2.0)) * smoothstep(9.6, 5.8, abs(vW.x));
     vec3 lightDir = normalize(vec3(0.08, fromAbove ? 0.94 : -0.94, 0.16));
     vec3 halfVec = normalize(lightDir + viewDir);
-    float glintSharp = pow(max(dot(n, halfVec), 0.0), 64.0);
-    float glintSoft = pow(max(dot(n, halfVec), 0.0), 12.0);
-    // Crisp rippling liquid wave-crest highlights so the surface reads unmistakably as moving water
-    float ridge = smoothstep(0.04, 0.22, length(n.xz));
-    float sparkle = pow(ridge, 1.65) * (0.45 + 0.55 * fresnel);
+    float glintSharp = pow(max(dot(n, halfVec), 0.0), 128.0);
+    float glintMed = pow(max(dot(n, halfVec), 0.0), 28.0);
+    // Delicate wave-slope caustics / silver-teal liquid shimmer (no broad milky wash)
+    float ridge = smoothstep(0.06, 0.24, length(n.xz));
+    float sparkle = pow(ridge, 2.4) * (0.28 + 0.72 * fresnel);
 
-    // Rich jewel-teal aquatic reflection (clear & luminous, never flat grey or invisible)
-    vec3 deepMirror = mix(uDeep * 0.85, uTint * 1.08, 0.42 + 0.48 * fresnel);
-    deepMirror = mix(deepMirror, uPlant * 0.85, 0.10 * (1.0 - snell));
-    vec3 windowCol = mix(uTint * 1.12, uSheen * 1.18, 0.34 + 0.55 * ledStreak);
-    vec3 col = mix(deepMirror, windowCol, fromAbove ? (0.42 + 0.45 * fresnel) : snell * 0.62);
+    // Deep, clear aquatic reflection — rich jewel-teal mirror instead of milky white
+    vec3 deepMirror = mix(uDeep * 0.68, uTint * 0.88, 0.30 + 0.50 * fresnel);
+    deepMirror = mix(deepMirror, uPlant * 0.78, 0.12 * (1.0 - snell));
+    vec3 windowCol = mix(uDeep * 0.85, uTint * 1.02, 0.45 + 0.35 * ledStreak);
+    vec3 col = mix(deepMirror, windowCol, fromAbove ? (0.35 + 0.45 * fresnel) : snell * 0.55);
 
-    // Bright silvery liquid glints, LED bar reflection & bubble-break ripple shimmer
-    col += uSheen * (glintSharp * 1.35 + glintSoft * 0.42 + ledStreak * 0.48 + sparkle * 0.46 + max(0.0, bRing) * 0.32);
-    col *= mix(0.32, 1.06, uBright);
+    // Crisp liquid-mercury glints, soft LED bar highlight & delicate bubble-break shimmer
+    col += uSheen * (glintSharp * 1.20 + glintMed * 0.18 + ledStreak * 0.20 + sparkle * 0.22 + max(0.0, bRing) * 0.16);
+    col *= mix(0.32, 1.04, uBright);
 
-    // Crisp luminous meniscus edge where the water meets the 4 Rimless low-iron glass walls
+    // Razor-thin luminous meniscus line right where water surface tension meets the 4 glass walls
     float meniscus = 0.0;
     if (uTankClip > 0.5) {
-      float ex = smoothstep(10.35, 10.75, abs(vW.x));
-      float ez1 = smoothstep(-6.65, -7.05, vW.z);
-      float ez2 = smoothstep(3.65, 4.05, vW.z);
+      float ex = smoothstep(10.64, 10.76, abs(vW.x));
+      float ez1 = smoothstep(-6.94, -7.06, vW.z);
+      float ez2 = smoothstep(3.94, 4.06, vW.z);
       meniscus = max(ex, max(ez1, ez2));
-      col += uSheen * meniscus * 0.68 * uBright;
+      col += uSheen * meniscus * 0.45 * uBright;
     }
 
-    // Balanced glass-clear transparency: unmistakably visible rippling water from both above & below
+    // Ultra-clear glass transparency: see cleanly through from above & steep below, sleek mirror at grazing angles
     float distFade = uTankClip > 0.5 ? 1.0 : (1.0 - smoothstep(14.0, 28.0, length(vW.xz - vec2(0.0, 2.0))));
-    float angleFade = uTankClip > 0.5 ? smoothstep(0.01, 0.08, abs(rd.y)) : smoothstep(0.10, 0.22, rd.y);
+    float angleFade = uTankClip > 0.5 ? smoothstep(0.01, 0.06, abs(rd.y)) : smoothstep(0.08, 0.20, rd.y);
     float baseAlpha = fromAbove
-      ? (0.34 + 0.46 * fresnel + glintSharp * 0.60 + sparkle * 0.24 + ledStreak * 0.24 + meniscus * 0.48)
-      : (0.40 + 0.44 * fresnel + glintSharp * 0.58 + glintSoft * 0.18 + sparkle * 0.20 + ledStreak * 0.24 + meniscus * 0.44);
-    float alpha = clamp(angleFade * baseAlpha * (0.45 + 0.55 * distFade), 0.0, 0.88);
+      ? (0.14 + 0.46 * fresnel + glintSharp * 0.55 + sparkle * 0.14 + ledStreak * 0.12 + meniscus * 0.42)
+      : (0.18 + 0.48 * fresnel + glintSharp * 0.55 + glintMed * 0.10 + sparkle * 0.14 + ledStreak * 0.14 + meniscus * 0.36);
+    float alpha = clamp(angleFade * baseAlpha * (0.45 + 0.55 * distFade), 0.0, 0.72);
 
     gl_FragColor = vec4(col, alpha);
     #include <tonemapping_fragment>

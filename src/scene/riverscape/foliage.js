@@ -47,6 +47,14 @@ const strandNormal = /* glsl */ `
 `;
 const strandPosition = /* glsl */ `
   vec3 transformed = position + bend.xyz * gMotion.x;
+  // Keep swaying foliage strictly submerged beneath the water surface and inside the Rimless glass walls
+  if (transformed.y > 9.15) {
+    float over = transformed.y - 9.15;
+    transformed.y = 9.15 + 0.65 * (1.0 - exp(-over * 1.4));
+    transformed.xz += FLOW_DIRECTION.xz * over * 0.35;
+  }
+  transformed.x = clamp(transformed.x, -10.56, 10.56);
+  transformed.z = clamp(transformed.z, -6.86, 3.86);
   vThin = thin;
 `;
 

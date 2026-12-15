@@ -1056,6 +1056,14 @@ const strandNormal = /* glsl */ `
 `;
 const strandPosition = /* glsl */ `
   vec3 transformed = position + bend.xyz * gMotion.x;
+  // Keep swaying foliage strictly submerged beneath the water surface and inside the Rimless glass walls
+  if (transformed.y > 9.15) {
+    float over = transformed.y - 9.15;
+    transformed.y = 9.15 + 0.65 * (1.0 - exp(-over * 1.4));
+    transformed.xz += FLOW_DIRECTION.xz * over * 0.35;
+  }
+  transformed.x = clamp(transformed.x, -10.56, 10.56);
+  transformed.z = clamp(transformed.z, -6.86, 3.86);
   vThin = thin;
 `;
 
@@ -4002,20 +4010,48 @@ function createPlants(scene, {
   backgroundDensity = 0.7, backgroundRows = 20, backgroundCols = 2, animatedShadows = true, obstacles = [],
 } = {}) {
   const batch = new GeometryBatch();
+  // Precompute exact inverse transforms for rotated boulders so both root placement and
+  // final foliage vertices wrap cleanly outside every rock's true 3D rotated shape.
+  const rockColliders = obstacles.map((o) => {
+    if (o.mesh) {
+      o.mesh.updateMatrix();
+      return {
+        isMesh: true,
+        mat: o.mesh.matrix.clone(),
+        inv: o.mesh.matrix.clone().invert(),
+        center: o.center,
+        radius: o.radius,
+      };
+    }
+    return { isMesh: false, center: o.center, radius: o.radius };
+  });
+  const _tmp = new THREE.Vector3();
   // Push any plant root out of rock footprints so rosettes & leaves never sprout inside boulders
-  const nudgeClear = (x, z, pad = 0.22) => {
+  const nudgeClear = (x, z, pad = 0.28) => {
     let px = x, pz = z;
     for (let pass = 0; pass < 3; pass++) {
-      for (const o of obstacles) {
-        const rx = (o.mesh ? o.mesh.scale.x : o.radius) + pad;
-        const rz = (o.mesh ? o.mesh.scale.z : o.radius) + pad;
-        const dx = px - o.center.x, dz = pz - o.center.z;
-        const q = (dx * dx) / (rx * rx) + (dz * dz) / (rz * rz);
-        if (q < 1) {
-          const d = Math.sqrt(q) || 0.001;
-          const k = 1.04 / d;
-          px = o.center.x + dx * k;
-          pz = o.center.z + dz * k;
+      for (const r of rockColliders) {
+        if (r.isMesh) {
+          _tmp.set(px, groundHeight(px, pz) + 0.25, pz).applyMatrix4(r.inv);
+          const horiz = Math.hypot(_tmp.x, _tmp.z);
+          const limit = 1.22 + pad * 0.22;
+          if (horiz < limit && Math.abs(_tmp.y) < 1.25) {
+            const k = (limit + 0.05) / (horiz || 0.001);
+            _tmp.x *= k;
+            _tmp.z *= k;
+            _tmp.applyMatrix4(r.mat);
+            px = _tmp.x;
+            pz = _tmp.z;
+          }
+        } else {
+          const rad = r.radius + pad;
+          const dx = px - r.center.x, dz = pz - r.center.z;
+          const d = Math.hypot(dx, dz);
+          if (d < rad) {
+            const k = (rad + 0.04) / (d || 0.001);
+            px = r.center.x + dx * k;
+            pz = r.center.z + dz * k;
+          }
         }
       }
     }
@@ -4133,37 +4169,49 @@ function createPlants(scene, {
     [-8.55, -3.3, 6.1, 5],
   ])
     ribbonRosette(batch, x, z, height, leaves);
-  // Wrap any foliage vertices (grass, ferns, broadleaf, stems) cleanly around rock ellipsoids
-  // so no leaf or stem ever pokes through a boulder.
-  if (obstacles.length) {
-    const pos = batch.positions;
-    const rocks = obstacles.map((o) => ({
-      cx: o.center.x,
-      cy: o.mesh ? o.mesh.position.y : o.center.y,
-      cz: o.center.z,
-      rx: (o.mesh ? o.mesh.scale.x : o.radius) * 1.10 + 0.08,
-      ry: (o.mesh ? o.mesh.scale.y : o.radius) * 1.10 + 0.08,
-      rz: (o.mesh ? o.mesh.scale.z : o.radius) * 1.10 + 0.08,
-    }));
-    for (let i = 0; i < pos.length; i += 3) {
-      let vx = pos[i], vy = pos[i + 1], vz = pos[i + 2];
-      for (const r of rocks) {
-        const dx = (vx - r.cx) / r.rx;
-        const dy = (vy - r.cy) / r.ry;
-        const dz = (vz - r.cz) / r.rz;
-        const q = dx * dx + dy * dy + dz * dz;
-        if (q < 1) {
-          const d = Math.sqrt(q) || 0.001;
-          const k = 1.03 / d;
-          vx = r.cx + dx * k * r.rx;
-          vy = Math.max(vy, r.cy + dy * k * r.ry);
-          vz = r.cz + dz * k * r.rz;
+  // Wrap any foliage vertices (grass, ferns, broadleaf, stems) cleanly around every rotated
+  // rock in its exact local space, and curve tall tips smoothly beneath the water surface
+  // so no leaf ever pokes through a boulder or out of the top/sides of the Rimless tank.
+  const pos = batch.positions;
+  for (let i = 0; i < pos.length; i += 3) {
+    let vx = pos[i], vy = pos[i + 1], vz = pos[i + 2];
+    if (rockColliders.length) {
+      for (let pass = 0; pass < 2; pass++) {
+        for (const r of rockColliders) {
+          if (r.isMesh) {
+            _tmp.set(vx, vy, vz).applyMatrix4(r.inv);
+            const len = _tmp.length();
+            if (len < 1.24) {
+              const k = 1.28 / (len || 0.001);
+              _tmp.multiplyScalar(k);
+              _tmp.applyMatrix4(r.mat);
+              vx = _tmp.x;
+              vy = Math.max(vy, _tmp.y);
+              vz = _tmp.z;
+            }
+          } else {
+            const dx = vx - r.center.x, dy = vy - r.center.y, dz = vz - r.center.z;
+            const d = Math.hypot(dx, dy, dz);
+            const rad = r.radius + 0.14;
+            if (d < rad) {
+              const k = (rad + 0.04) / (d || 0.001);
+              vx = r.center.x + dx * k;
+              vy = Math.max(vy, r.center.y + dy * k);
+              vz = r.center.z + dz * k;
+            }
+          }
         }
       }
-      pos[i] = vx;
-      pos[i + 1] = vy;
-      pos[i + 2] = vz;
     }
+    if (vy > 9.05) {
+      const over = vy - 9.05;
+      vy = 9.05 + 0.68 * (1 - Math.exp(-over * 1.35));
+      vx += FLOW_DIRECTION.x * over * 0.35;
+      vz += FLOW_DIRECTION.z * over * 0.35;
+    }
+    pos[i] = Math.max(-10.52, Math.min(10.52, vx));
+    pos[i + 1] = vy;
+    pos[i + 2] = Math.max(-6.82, Math.min(3.82, vz));
   }
   const mesh = new THREE.Mesh(batch.geometry(), foliageMaterial());
   mesh.name = 'Aquatic planting';
@@ -6305,38 +6353,38 @@ const rand = (a, b) => a + Math.random() * (b - a);
 
 const SURFACE_VERT = /* glsl */ `
   uniform float uTime;
+  uniform float uTankClip;
   varying vec3 vW;
   varying vec3 vN;
   varying float vWave;
   #include <fog_pars_vertex>
 
-  // Multi-directional Gerstner-style wave height & analytical partial derivatives
-  // so the underside of the water has real 3D physical curvature and smooth specular reflections.
+  // Calm aquarium capillary ripples — gentle micro-undulation damped smoothly at the glass walls
+  // so the waterline stays level and realistic in Rimless mode instead of billowing like an ocean.
   vec3 waveSample(vec2 p, float t) {
     float h = 0.0;
     float dx = 0.0;
     float dz = 0.0;
 
-    // 4 overlapping capillary & return-flow wave trains
     float p1 = dot(p, vec2(0.55, 0.28)) - t * 1.15;
-    h += sin(p1) * 0.085;
-    dx += cos(p1) * 0.085 * 0.55;
-    dz += cos(p1) * 0.085 * 0.28;
+    h += sin(p1) * 0.022;
+    dx += cos(p1) * 0.045 * 0.55;
+    dz += cos(p1) * 0.045 * 0.28;
 
     float p2 = dot(p, vec2(-0.42, 0.68)) - t * 1.45 + 1.3;
-    h += sin(p2) * 0.060;
-    dx += cos(p2) * 0.060 * -0.42;
-    dz += cos(p2) * 0.060 * 0.68;
+    h += sin(p2) * 0.015;
+    dx += cos(p2) * 0.034 * -0.42;
+    dz += cos(p2) * 0.034 * 0.68;
 
     float p3 = dot(p, vec2(1.05, -0.78)) - t * 1.95 + 2.7;
-    h += sin(p3) * 0.032;
-    dx += cos(p3) * 0.032 * 1.05;
-    dz += cos(p3) * 0.032 * -0.78;
+    h += sin(p3) * 0.009;
+    dx += cos(p3) * 0.022 * 1.05;
+    dz += cos(p3) * 0.022 * -0.78;
 
     float p4 = dot(p, vec2(-0.92, -1.15)) - t * 2.35 + 0.8;
-    h += sin(p4) * 0.022;
-    dx += cos(p4) * 0.022 * -0.92;
-    dz += cos(p4) * 0.022 * -1.15;
+    h += sin(p4) * 0.006;
+    dx += cos(p4) * 0.016 * -0.92;
+    dz += cos(p4) * 0.016 * -1.15;
 
     return vec3(h, dx, dz);
   }
@@ -6345,12 +6393,18 @@ const SURFACE_VERT = /* glsl */ `
     vec3 pos = position;
     vec4 worldBase = modelMatrix * vec4(pos, 1.0);
     vec3 w = waveSample(worldBase.xz, uTime);
-    pos.y += w.x;
+    float edgeDamp = 1.0;
+    if (uTankClip > 0.5) {
+      float dxEdge = smoothstep(10.76, 9.6, abs(worldBase.x));
+      float dzEdge = smoothstep(-7.06, -5.9, worldBase.z) * smoothstep(4.06, 2.9, worldBase.z);
+      edgeDamp = 0.12 + 0.88 * dxEdge * dzEdge;
+    }
+    pos.y += w.x * edgeDamp;
     vec4 world = modelMatrix * vec4(pos, 1.0);
     vW = world.xyz;
     // Downward-facing normal (surface viewed from underwater)
     vN = normalize(vec3(w.y, -1.0, w.z));
-    vWave = w.x;
+    vWave = w.x * edgeDamp;
     vec4 mvPosition = viewMatrix * world;
     gl_Position = projectionMatrix * mvPosition;
     #include <fog_vertex>
@@ -6415,47 +6469,47 @@ const SURFACE_FRAG = /* glsl */ `
     if (fromAbove) n = -n;
 
     float cosTheta = clamp(dot(n, viewDir), 0.0, 1.0);
-    // Physical water Fresnel (Schlick) — crystal clear when looking through, silvery mirror at grazing angles
-    float fresnel = pow(1.0 - cosTheta, 3.6);
-    float snell = smoothstep(0.18, 0.62, cosTheta);
+    // Physical water Fresnel (Schlick) — glass-clear looking through, liquid mirror at grazing angles
+    float fresnel = pow(1.0 - cosTheta, 4.2);
+    float snell = smoothstep(0.16, 0.58, cosTheta);
 
-    // Reflected overhead LED bar & crisp mercury-like wave-crest specular glints
-    float ledStreak = exp(-pow((vW.z + 0.9 + n.z * 2.8) * 0.55, 2.0)) * smoothstep(9.6, 6.0, abs(vW.x));
+    // Subtle reflected overhead LED bar & razor-sharp mercury-like wave-crest specular glints
+    float ledStreak = exp(-pow((vW.z + 1.0 + n.z * 2.2) * 0.72, 2.0)) * smoothstep(9.6, 5.8, abs(vW.x));
     vec3 lightDir = normalize(vec3(0.08, fromAbove ? 0.94 : -0.94, 0.16));
     vec3 halfVec = normalize(lightDir + viewDir);
-    float glintSharp = pow(max(dot(n, halfVec), 0.0), 64.0);
-    float glintSoft = pow(max(dot(n, halfVec), 0.0), 12.0);
-    // Crisp rippling liquid wave-crest highlights so the surface reads unmistakably as moving water
-    float ridge = smoothstep(0.04, 0.22, length(n.xz));
-    float sparkle = pow(ridge, 1.65) * (0.45 + 0.55 * fresnel);
+    float glintSharp = pow(max(dot(n, halfVec), 0.0), 128.0);
+    float glintMed = pow(max(dot(n, halfVec), 0.0), 28.0);
+    // Delicate wave-slope caustics / silver-teal liquid shimmer (no broad milky wash)
+    float ridge = smoothstep(0.06, 0.24, length(n.xz));
+    float sparkle = pow(ridge, 2.4) * (0.28 + 0.72 * fresnel);
 
-    // Rich jewel-teal aquatic reflection (clear & luminous, never flat grey or invisible)
-    vec3 deepMirror = mix(uDeep * 0.85, uTint * 1.08, 0.42 + 0.48 * fresnel);
-    deepMirror = mix(deepMirror, uPlant * 0.85, 0.10 * (1.0 - snell));
-    vec3 windowCol = mix(uTint * 1.12, uSheen * 1.18, 0.34 + 0.55 * ledStreak);
-    vec3 col = mix(deepMirror, windowCol, fromAbove ? (0.42 + 0.45 * fresnel) : snell * 0.62);
+    // Deep, clear aquatic reflection — rich jewel-teal mirror instead of milky white
+    vec3 deepMirror = mix(uDeep * 0.68, uTint * 0.88, 0.30 + 0.50 * fresnel);
+    deepMirror = mix(deepMirror, uPlant * 0.78, 0.12 * (1.0 - snell));
+    vec3 windowCol = mix(uDeep * 0.85, uTint * 1.02, 0.45 + 0.35 * ledStreak);
+    vec3 col = mix(deepMirror, windowCol, fromAbove ? (0.35 + 0.45 * fresnel) : snell * 0.55);
 
-    // Bright silvery liquid glints, LED bar reflection & bubble-break ripple shimmer
-    col += uSheen * (glintSharp * 1.35 + glintSoft * 0.42 + ledStreak * 0.48 + sparkle * 0.46 + max(0.0, bRing) * 0.32);
-    col *= mix(0.32, 1.06, uBright);
+    // Crisp liquid-mercury glints, soft LED bar highlight & delicate bubble-break shimmer
+    col += uSheen * (glintSharp * 1.20 + glintMed * 0.18 + ledStreak * 0.20 + sparkle * 0.22 + max(0.0, bRing) * 0.16);
+    col *= mix(0.32, 1.04, uBright);
 
-    // Crisp luminous meniscus edge where the water meets the 4 Rimless low-iron glass walls
+    // Razor-thin luminous meniscus line right where water surface tension meets the 4 glass walls
     float meniscus = 0.0;
     if (uTankClip > 0.5) {
-      float ex = smoothstep(10.35, 10.75, abs(vW.x));
-      float ez1 = smoothstep(-6.65, -7.05, vW.z);
-      float ez2 = smoothstep(3.65, 4.05, vW.z);
+      float ex = smoothstep(10.64, 10.76, abs(vW.x));
+      float ez1 = smoothstep(-6.94, -7.06, vW.z);
+      float ez2 = smoothstep(3.94, 4.06, vW.z);
       meniscus = max(ex, max(ez1, ez2));
-      col += uSheen * meniscus * 0.68 * uBright;
+      col += uSheen * meniscus * 0.45 * uBright;
     }
 
-    // Balanced glass-clear transparency: unmistakably visible rippling water from both above & below
+    // Ultra-clear glass transparency: see cleanly through from above & steep below, sleek mirror at grazing angles
     float distFade = uTankClip > 0.5 ? 1.0 : (1.0 - smoothstep(14.0, 28.0, length(vW.xz - vec2(0.0, 2.0))));
-    float angleFade = uTankClip > 0.5 ? smoothstep(0.01, 0.08, abs(rd.y)) : smoothstep(0.10, 0.22, rd.y);
+    float angleFade = uTankClip > 0.5 ? smoothstep(0.01, 0.06, abs(rd.y)) : smoothstep(0.08, 0.20, rd.y);
     float baseAlpha = fromAbove
-      ? (0.34 + 0.46 * fresnel + glintSharp * 0.60 + sparkle * 0.24 + ledStreak * 0.24 + meniscus * 0.48)
-      : (0.40 + 0.44 * fresnel + glintSharp * 0.58 + glintSoft * 0.18 + sparkle * 0.20 + ledStreak * 0.24 + meniscus * 0.44);
-    float alpha = clamp(angleFade * baseAlpha * (0.45 + 0.55 * distFade), 0.0, 0.88);
+      ? (0.14 + 0.46 * fresnel + glintSharp * 0.55 + sparkle * 0.14 + ledStreak * 0.12 + meniscus * 0.42)
+      : (0.18 + 0.48 * fresnel + glintSharp * 0.55 + glintMed * 0.10 + sparkle * 0.14 + ledStreak * 0.14 + meniscus * 0.36);
+    float alpha = clamp(angleFade * baseAlpha * (0.45 + 0.55 * distFade), 0.0, 0.72);
 
     gl_FragColor = vec4(col, alpha);
     #include <tonemapping_fragment>
