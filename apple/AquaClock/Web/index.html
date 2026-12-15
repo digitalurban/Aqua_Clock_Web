@@ -6354,57 +6354,40 @@ const rand = (a, b) => a + Math.random() * (b - a);
 const SURFACE_VERT = /* glsl */ `
   uniform float uTime;
   uniform float uTankClip;
+  uniform vec2 uBubblePos;
+  uniform vec2 uPumpPos;
   varying vec3 vW;
   varying vec3 vN;
-  varying float vWave;
   #include <fog_pars_vertex>
-
-  // Calm aquarium capillary ripples — gentle micro-undulation damped smoothly at the glass walls
-  // so the waterline stays level and realistic in Rimless mode instead of billowing like an ocean.
-  vec3 waveSample(vec2 p, float t) {
-    float h = 0.0;
-    float dx = 0.0;
-    float dz = 0.0;
-
-    float p1 = dot(p, vec2(0.55, 0.28)) - t * 1.15;
-    h += sin(p1) * 0.022;
-    dx += cos(p1) * 0.045 * 0.55;
-    dz += cos(p1) * 0.045 * 0.28;
-
-    float p2 = dot(p, vec2(-0.42, 0.68)) - t * 1.45 + 1.3;
-    h += sin(p2) * 0.015;
-    dx += cos(p2) * 0.034 * -0.42;
-    dz += cos(p2) * 0.034 * 0.68;
-
-    float p3 = dot(p, vec2(1.05, -0.78)) - t * 1.95 + 2.7;
-    h += sin(p3) * 0.009;
-    dx += cos(p3) * 0.022 * 1.05;
-    dz += cos(p3) * 0.022 * -0.78;
-
-    float p4 = dot(p, vec2(-0.92, -1.15)) - t * 2.35 + 0.8;
-    h += sin(p4) * 0.006;
-    dx += cos(p4) * 0.016 * -0.92;
-    dz += cos(p4) * 0.016 * -1.15;
-
-    return vec3(h, dx, dz);
-  }
 
   void main() {
     vec3 pos = position;
     vec4 worldBase = modelMatrix * vec4(pos, 1.0);
-    vec3 w = waveSample(worldBase.xz, uTime);
+
+    // Calm, level aquarium surface: only tiny physical micro-ripples right at the
+    // air-stone bubble boil and the water pump outflow jet (flat everywhere else & at glass walls).
+    vec2 bOff = worldBase.xz - uBubblePos;
+    float bDist = length(bOff);
+    float bEnv = exp(-bDist * 0.65);
+    float bWave = sin(bDist * 6.5 - uTime * 5.4) * 0.016 * bEnv;
+
+    vec2 pOff = worldBase.xz - uPumpPos;
+    float pAlong = max(0.0, pOff.x);
+    float pSpread = 0.85 + pAlong * 0.38;
+    float pMask = smoothstep(-0.35, 0.55, pOff.x) * exp(-pAlong * 0.28) * exp(-(pOff.y * pOff.y) / (pSpread * pSpread));
+    float pWave = sin(pOff.x * 3.6 - uTime * 4.8) * 0.012 * pMask;
+
     float edgeDamp = 1.0;
     if (uTankClip > 0.5) {
-      float dxEdge = smoothstep(10.76, 9.6, abs(worldBase.x));
-      float dzEdge = smoothstep(-7.06, -5.9, worldBase.z) * smoothstep(4.06, 2.9, worldBase.z);
-      edgeDamp = 0.12 + 0.88 * dxEdge * dzEdge;
+      float dxEdge = smoothstep(10.76, 10.1, abs(worldBase.x));
+      float dzEdge = smoothstep(-7.06, -6.4, worldBase.z) * smoothstep(4.06, 3.4, worldBase.z);
+      edgeDamp = dxEdge * dzEdge;
     }
-    pos.y += w.x * edgeDamp;
+
+    pos.y += (bWave + pWave) * edgeDamp;
     vec4 world = modelMatrix * vec4(pos, 1.0);
     vW = world.xyz;
-    // Downward-facing normal (surface viewed from underwater)
-    vN = normalize(vec3(w.y, -1.0, w.z));
-    vWave = w.x * edgeDamp;
+    vN = vec3(0.0, -1.0, 0.0);
     vec4 mvPosition = viewMatrix * world;
     gl_Position = projectionMatrix * mvPosition;
     #include <fog_vertex>
@@ -6415,42 +6398,55 @@ const SURFACE_FRAG = /* glsl */ `
   uniform float uBright;
   uniform float uLite;
   uniform float uTankClip;
+  uniform vec2 uBubblePos;
+  uniform vec2 uPumpPos;
   uniform vec3 uTint;
   uniform vec3 uDeep;
   uniform vec3 uSheen;
   uniform vec3 uPlant;
   varying vec3 vW;
   varying vec3 vN;
-  varying float vWave;
   #include <common>
   #include <fog_pars_fragment>
 
-  // Domain-warped organic multi-octave FBM normals so the water underside looks like
-  // real irregular liquid glass with zero repeating diamond patterns.
-  float hash2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-  float vnoise(vec2 p) {
-    vec2 i = floor(p), f = fract(p);
-    f = f * f * (3.0 - 2.0 * f);
-    return mix(
-      mix(hash2(i), hash2(i + vec2(1.0, 0.0)), f.x),
-      mix(hash2(i + vec2(0.0, 1.0)), hash2(i + vec2(1.0, 1.0)), f.x),
-      f.y
-    );
+  // Physically motivated aquarium surface height field:
+  // calm glass-smooth water everywhere, with localized capillary ripples ONLY where
+  // the air-stone bubbles break the surface and where the water pump jet agitates it.
+  float surfaceHeight(vec2 p, float t) {
+    // 1) Air-stone bubble boil: concentric capillary rings radiating from uBubblePos
+    vec2 bOff = p - uBubblePos;
+    float bDist = length(bOff);
+    float bEnv = exp(-bDist * 0.52);
+    float bRings = (
+      sin(bDist * 6.8 - t * 5.6) * 0.022 +
+      sin(bDist * 12.4 - t * 8.2 + 1.1) * 0.009
+    ) * bEnv * smoothstep(0.0, 0.25, bDist);
+    // Tiny organic chop right at the bubble break center
+    float bBoil = sin(bOff.x * 9.0 + t * 6.5) * cos(bOff.y * 9.0 - t * 5.8) * 0.010 * exp(-bDist * bDist * 1.4);
+
+    // 2) Water pump outflow jet: gentle directional wake streaming rightward from uPumpPos
+    vec2 pOff = p - uPumpPos;
+    float pAlong = max(0.0, pOff.x);
+    float pSpread = 0.95 + pAlong * 0.42;
+    float pMask = smoothstep(-0.4, 0.7, pOff.x) * exp(-pAlong * 0.22) * exp(-(pOff.y * pOff.y) / (pSpread * pSpread));
+    float pWake = (
+      sin(pOff.x * 3.4 - t * 4.6 + sin(pOff.y * 2.2 - t * 1.8) * 0.7) * 0.018 +
+      sin(pOff.x * 6.8 - t * 7.2 - abs(pOff.y) * 2.6) * 0.008
+    ) * pMask;
+
+    // 3) Barely perceptible global liquid breath so calm water still feels softly alive
+    float calm = sin(p.x * 0.45 - t * 0.75 + p.y * 0.22) * 0.0025
+               + cos(p.x * 0.28 + p.y * 0.62 - t * 0.60) * 0.0020;
+
+    return bRings + bBoil + pWake + calm;
   }
-  float fbmWater(vec2 p, float t) {
-    vec2 q = vec2(vnoise(p * 0.55 + vec2(t * 0.14, t * 0.09)), vnoise(p * 0.55 + vec2(-t * 0.11, t * 0.13) + 5.2));
-    vec2 w = p + q * 1.15;
-    float f = 0.54 * vnoise(w * 0.95 + vec2(t * 0.22, -t * 0.14));
-    f += 0.30 * vnoise(w * 2.15 - vec2(t * 0.34, t * 0.26) + 3.1);
-    f += 0.16 * vnoise(w * 4.30 + vec2(-t * 0.48, t * 0.38) + 8.7);
-    return f;
-  }
-  vec3 organicNormal(vec2 p, float t) {
-    float e = 0.09;
-    float h = fbmWater(p, t);
-    float hx = fbmWater(p + vec2(e, 0.0), t) - h;
-    float hz = fbmWater(p + vec2(0.0, e), t) - h;
-    return normalize(vec3(-hx * 2.6, -1.0, -hz * 2.6));
+
+  vec3 surfaceNormal(vec2 p, float t) {
+    float e = 0.04;
+    float h = surfaceHeight(p, t);
+    float hx = (surfaceHeight(p + vec2(e, 0.0), t) - h) / e;
+    float hz = (surfaceHeight(p + vec2(0.0, e), t) - h) / e;
+    return normalize(vec3(-hx, -1.0, -hz));
   }
 
   void main() {
@@ -6459,57 +6455,56 @@ const SURFACE_FRAG = /* glsl */ `
     vec3 viewDir = -rd;
     bool fromAbove = cameraPosition.y > vW.y;
 
-    // Fine organic liquid ripples + subtle concentric rings where the air-stone bubbles break the surface
-    vec3 nOrg = organicNormal(vW.xz * 0.78, uTime * 1.15);
-    vec2 bOff = vW.xz - vec2(5.6, -1.8);
-    float bDist = length(bOff);
-    float bRing = sin(bDist * 6.5 - uTime * 5.2) * exp(-bDist * 0.42);
-    vec2 bGrad = (bDist > 0.01 ? bOff / bDist : vec2(0.0)) * bRing * 0.24;
-    vec3 n = normalize(mix(vN, nOrg, 0.72) + vec3(bGrad.x, 0.0, bGrad.y));
+    vec3 n = surfaceNormal(vW.xz, uTime);
     if (fromAbove) n = -n;
 
     float cosTheta = clamp(dot(n, viewDir), 0.0, 1.0);
-    // Physical water Fresnel (Schlick) — glass-clear looking through, liquid mirror at grazing angles
-    float fresnel = pow(1.0 - cosTheta, 4.2);
-    float snell = smoothstep(0.16, 0.58, cosTheta);
+    // Physical water Fresnel (Schlick) — ultra-clear Snell's window looking through, sleek mirror at grazing angles
+    float fresnel = pow(1.0 - cosTheta, 4.6);
+    float snell = smoothstep(0.14, 0.52, cosTheta);
 
-    // Subtle reflected overhead LED bar & razor-sharp mercury-like wave-crest specular glints
-    float ledStreak = exp(-pow((vW.z + 1.0 + n.z * 2.2) * 0.72, 2.0)) * smoothstep(9.6, 5.8, abs(vW.x));
-    vec3 lightDir = normalize(vec3(0.08, fromAbove ? 0.94 : -0.94, 0.16));
+    // Local disturbance factor (only brightens ripples around bubbles & pump jet, calm elsewhere)
+    float slope = length(n.xz);
+    float bDist = length(vW.xz - uBubblePos);
+    float bubbleSparkle = exp(-bDist * bDist * 1.8) * (0.45 + 0.55 * sin(uTime * 8.0 + vW.x * 11.0) * cos(uTime * 7.2 + vW.z * 11.0));
+
+    // Clean rectangular reflection of the suspended overhead LED bar, gently warped only where ripples disturb n
+    vec2 refP = vW.xz + n.xz * 2.6;
+    float ledRect = smoothstep(7.4, 6.2, abs(refP.x)) * smoothstep(1.35, 0.25, abs(refP.y + 1.5));
+
+    // Crisp specular highlights from overhead LED catching the localized bubble & pump ripples
+    vec3 lightDir = normalize(vec3(0.04, fromAbove ? 0.96 : -0.96, 0.12));
     vec3 halfVec = normalize(lightDir + viewDir);
-    float glintSharp = pow(max(dot(n, halfVec), 0.0), 128.0);
-    float glintMed = pow(max(dot(n, halfVec), 0.0), 28.0);
-    // Delicate wave-slope caustics / silver-teal liquid shimmer (no broad milky wash)
-    float ridge = smoothstep(0.06, 0.24, length(n.xz));
-    float sparkle = pow(ridge, 2.4) * (0.28 + 0.72 * fresnel);
+    float glintSharp = pow(max(dot(n, halfVec), 0.0), 180.0);
+    float rippleCatch = smoothstep(0.03, 0.18, slope) * (0.35 + 0.65 * fresnel);
 
-    // Deep, clear aquatic reflection — rich jewel-teal mirror instead of milky white
-    vec3 deepMirror = mix(uDeep * 0.68, uTint * 0.88, 0.30 + 0.50 * fresnel);
-    deepMirror = mix(deepMirror, uPlant * 0.78, 0.12 * (1.0 - snell));
-    vec3 windowCol = mix(uDeep * 0.85, uTint * 1.02, 0.45 + 0.35 * ledStreak);
-    vec3 col = mix(deepMirror, windowCol, fromAbove ? (0.35 + 0.45 * fresnel) : snell * 0.55);
+    // Smooth, glass-clear aquatic water color (no blotchy noise, sleek dark-teal mirror at shallow angles)
+    vec3 deepMirror = mix(uDeep * 0.62, uTint * 0.82, 0.25 + 0.55 * fresnel);
+    deepMirror = mix(deepMirror, uPlant * 0.72, 0.12 * (1.0 - snell));
+    vec3 windowCol = mix(uDeep * 0.78, uTint * 0.95, 0.35 + 0.40 * ledRect);
+    vec3 col = mix(deepMirror, windowCol, fromAbove ? (0.30 + 0.45 * fresnel) : snell * 0.50);
 
-    // Crisp liquid-mercury glints, soft LED bar highlight & delicate bubble-break shimmer
-    col += uSheen * (glintSharp * 1.20 + glintMed * 0.18 + ledStreak * 0.20 + sparkle * 0.22 + max(0.0, bRing) * 0.16);
-    col *= mix(0.32, 1.04, uBright);
+    // Delicate speculars on the bubble rings, pump wake & overhead LED bar reflection
+    col += uSheen * (glintSharp * 0.95 + rippleCatch * 0.34 + ledRect * 0.18 + max(0.0, bubbleSparkle) * 0.22);
+    col *= mix(0.32, 1.02, uBright);
 
-    // Razor-thin luminous meniscus line right where water surface tension meets the 4 glass walls
+    // Razor-thin glass meniscus right where the water level hugs the 4 Rimless glass panes
     float meniscus = 0.0;
     if (uTankClip > 0.5) {
-      float ex = smoothstep(10.64, 10.76, abs(vW.x));
-      float ez1 = smoothstep(-6.94, -7.06, vW.z);
-      float ez2 = smoothstep(3.94, 4.06, vW.z);
+      float ex = smoothstep(10.68, 10.76, abs(vW.x));
+      float ez1 = smoothstep(-6.98, -7.06, vW.z);
+      float ez2 = smoothstep(3.98, 4.06, vW.z);
       meniscus = max(ex, max(ez1, ez2));
-      col += uSheen * meniscus * 0.45 * uBright;
+      col += uSheen * meniscus * 0.38 * uBright;
     }
 
-    // Ultra-clear glass transparency: see cleanly through from above & steep below, sleek mirror at grazing angles
+    // Crystal-clear transparency: nearly invisible looking straight through, smooth mirror at grazing angles
     float distFade = uTankClip > 0.5 ? 1.0 : (1.0 - smoothstep(14.0, 28.0, length(vW.xz - vec2(0.0, 2.0))));
-    float angleFade = uTankClip > 0.5 ? smoothstep(0.01, 0.06, abs(rd.y)) : smoothstep(0.08, 0.20, rd.y);
+    float angleFade = uTankClip > 0.5 ? smoothstep(0.01, 0.05, abs(rd.y)) : smoothstep(0.08, 0.20, rd.y);
     float baseAlpha = fromAbove
-      ? (0.14 + 0.46 * fresnel + glintSharp * 0.55 + sparkle * 0.14 + ledStreak * 0.12 + meniscus * 0.42)
-      : (0.18 + 0.48 * fresnel + glintSharp * 0.55 + glintMed * 0.10 + sparkle * 0.14 + ledStreak * 0.14 + meniscus * 0.36);
-    float alpha = clamp(angleFade * baseAlpha * (0.45 + 0.55 * distFade), 0.0, 0.72);
+      ? (0.09 + 0.44 * fresnel + glintSharp * 0.45 + rippleCatch * 0.18 + ledRect * 0.10 + meniscus * 0.38)
+      : (0.12 + 0.46 * fresnel + glintSharp * 0.45 + rippleCatch * 0.18 + ledRect * 0.10 + meniscus * 0.32);
+    float alpha = clamp(angleFade * baseAlpha * (0.45 + 0.55 * distFade), 0.0, 0.64);
 
     gl_FragColor = vec4(col, alpha);
     #include <tonemapping_fragment>
@@ -6524,6 +6519,8 @@ function createSurface(scene, { lite = false } = {}) {
   geometry.rotateX(Math.PI / 2); // lies flat, facing down into the water
   const uniforms = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
     uTime: { value: 0 }, uBright: { value: 1 }, uLite: { value: lite ? 1 : 0 },
+    uBubblePos: { value: new THREE.Vector2(6.5, 2.0) },
+    uPumpPos: { value: new THREE.Vector2(-7.6, -6.3) },
     uTint: { value: new THREE.Color('#9fc8dc') }, uDeep: { value: new THREE.Color('#2a6688') },
     uSheen: { value: new THREE.Color('#ffffff') }, uPlant: { value: new THREE.Color('#2f6b3a') },
   }]);
@@ -6540,13 +6537,15 @@ function createSurface(scene, { lite = false } = {}) {
   const tint = new THREE.Color(), cyan = new THREE.Color('#8fd0ee');
   return {
     mesh,
-    update(time, s) {
+    update(time, s, stone, pump) {
       uniforms.uTime.value = time;
       uniforms.uBright.value = s.surface;
       uniforms.uDeep.value.copy(s.board);
       tint.copy(s.fog).lerp(cyan, 0.55);        // the fog's colour, pushed toward a bright blue
       uniforms.uTint.value.copy(tint);
       uniforms.uSheen.value.copy(s.keyC);
+      if (stone) uniforms.uBubblePos.value.set(stone.x, stone.z);
+      if (pump) uniforms.uPumpPos.value.set(pump.x + (pump.outlet || 0), pump.z);
     },
     dispose() { geometry.dispose(); material.dispose(); scene.remove(mesh); },
   };
@@ -10986,7 +10985,7 @@ async function createRiverscape(canvas, options = {}) {
     reef.setActinic(1 - dayFactor);
     tankBox.update(daylight.state);
     bubbles.setLight(0.35 + 0.65 * Math.min(1, daylight.state.keyI / 4.5)); // glass shows the light there is
-    waterSurface.update(elapsed, daylight.state);
+    waterSurface.update(elapsed, daylight.state, STONE, PUMP);
     shafts.update(elapsed, daylight.state);
 
     if (!reducedMotion) {
