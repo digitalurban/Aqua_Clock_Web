@@ -24,6 +24,7 @@ const SURFACE_VERT = /* glsl */ `
   uniform float uTankClip;
   uniform vec2 uBubblePos;
   uniform vec2 uPumpPos;
+  uniform float uBubbleAmp;
   varying vec3 vW;
   varying vec3 vN;
   #include <fog_pars_vertex>
@@ -33,17 +34,17 @@ const SURFACE_VERT = /* glsl */ `
     vec4 worldBase = modelMatrix * vec4(pos, 1.0);
 
     // Calm, level aquarium surface: only tiny physical micro-ripples right at the
-    // air-stone bubble boil and the water pump outflow jet (flat everywhere else & at glass walls).
+    // air-stone bubble boil (scaled by bubble activity) and the water pump outflow jet.
     vec2 bOff = worldBase.xz - uBubblePos;
     float bDist = length(bOff);
-    float bEnv = exp(-bDist * 0.65);
-    float bWave = sin(bDist * 6.5 - uTime * 5.4) * 0.016 * bEnv;
+    float bEnv = exp(-bDist * 0.72);
+    float bWave = sin(bDist * 5.0 - uTime * 4.0) * 0.009 * bEnv * uBubbleAmp;
 
     vec2 pOff = worldBase.xz - uPumpPos;
     float pAlong = max(0.0, pOff.x);
     float pSpread = 0.85 + pAlong * 0.38;
     float pMask = smoothstep(-0.35, 0.55, pOff.x) * exp(-pAlong * 0.28) * exp(-(pOff.y * pOff.y) / (pSpread * pSpread));
-    float pWave = sin(pOff.x * 3.6 - uTime * 4.8) * 0.012 * pMask;
+    float pWave = sin(pOff.x * 3.6 - uTime * 4.8) * 0.011 * pMask;
 
     float edgeDamp = 1.0;
     if (uTankClip > 0.5) {
@@ -68,6 +69,7 @@ const SURFACE_FRAG = /* glsl */ `
   uniform float uTankClip;
   uniform vec2 uBubblePos;
   uniform vec2 uPumpPos;
+  uniform float uBubbleAmp;
   uniform vec3 uTint;
   uniform vec3 uDeep;
   uniform vec3 uSheen;
@@ -78,19 +80,19 @@ const SURFACE_FRAG = /* glsl */ `
   #include <fog_pars_fragment>
 
   // Physically motivated aquarium surface height field:
-  // calm glass-smooth water everywhere, with localized capillary ripples ONLY where
-  // the air-stone bubbles break the surface and where the water pump jet agitates it.
+  // calm glass-smooth water everywhere, with gentle localized capillary ripples ONLY where
+  // the air-stone bubbles break the surface (linked to bubble activity) and at the pump jet.
   float surfaceHeight(vec2 p, float t) {
-    // 1) Air-stone bubble boil: concentric capillary rings radiating from uBubblePos
+    // 1) Air-stone bubble boil: soft concentric capillary dimples radiating from uBubblePos
     vec2 bOff = p - uBubblePos;
     float bDist = length(bOff);
-    float bEnv = exp(-bDist * 0.52);
+    float bEnv = exp(-bDist * 0.68) * uBubbleAmp;
     float bRings = (
-      sin(bDist * 6.8 - t * 5.6) * 0.022 +
-      sin(bDist * 12.4 - t * 8.2 + 1.1) * 0.009
-    ) * bEnv * smoothstep(0.0, 0.25, bDist);
-    // Tiny organic chop right at the bubble break center
-    float bBoil = sin(bOff.x * 9.0 + t * 6.5) * cos(bOff.y * 9.0 - t * 5.8) * 0.010 * exp(-bDist * bDist * 1.4);
+      sin(bDist * 4.8 - t * 3.9) * 0.011 +
+      sin(bDist * 8.6 - t * 5.6 + 1.1) * 0.0045
+    ) * bEnv * smoothstep(0.0, 0.30, bDist);
+    // Soft organic dimpling right where the bubbles pop
+    float bBoil = sin(bOff.x * 7.5 + t * 5.2) * cos(bOff.y * 7.5 - t * 4.6) * 0.0055 * exp(-bDist * bDist * 1.6) * uBubbleAmp;
 
     // 2) Water pump outflow jet: gentle directional wake streaming rightward from uPumpPos
     vec2 pOff = p - uPumpPos;
@@ -98,13 +100,13 @@ const SURFACE_FRAG = /* glsl */ `
     float pSpread = 0.95 + pAlong * 0.42;
     float pMask = smoothstep(-0.4, 0.7, pOff.x) * exp(-pAlong * 0.22) * exp(-(pOff.y * pOff.y) / (pSpread * pSpread));
     float pWake = (
-      sin(pOff.x * 3.4 - t * 4.6 + sin(pOff.y * 2.2 - t * 1.8) * 0.7) * 0.018 +
-      sin(pOff.x * 6.8 - t * 7.2 - abs(pOff.y) * 2.6) * 0.008
+      sin(pOff.x * 3.4 - t * 4.6 + sin(pOff.y * 2.2 - t * 1.8) * 0.7) * 0.016 +
+      sin(pOff.x * 6.8 - t * 7.2 - abs(pOff.y) * 2.6) * 0.007
     ) * pMask;
 
     // 3) Barely perceptible global liquid breath so calm water still feels softly alive
-    float calm = sin(p.x * 0.45 - t * 0.75 + p.y * 0.22) * 0.0025
-               + cos(p.x * 0.28 + p.y * 0.62 - t * 0.60) * 0.0020;
+    float calm = sin(p.x * 0.45 - t * 0.75 + p.y * 0.22) * 0.0022
+               + cos(p.x * 0.28 + p.y * 0.62 - t * 0.60) * 0.0018;
 
     return bRings + bBoil + pWake + calm;
   }
@@ -134,7 +136,7 @@ const SURFACE_FRAG = /* glsl */ `
     // Local disturbance factor (only brightens ripples around bubbles & pump jet, calm elsewhere)
     float slope = length(n.xz);
     float bDist = length(vW.xz - uBubblePos);
-    float bubbleSparkle = exp(-bDist * bDist * 1.8) * (0.45 + 0.55 * sin(uTime * 8.0 + vW.x * 11.0) * cos(uTime * 7.2 + vW.z * 11.0));
+    float bubbleSparkle = uBubbleAmp * exp(-bDist * bDist * 2.0) * (0.45 + 0.55 * sin(uTime * 6.5 + vW.x * 9.0) * cos(uTime * 5.8 + vW.z * 9.0));
 
     // Clean rectangular reflection of the suspended overhead LED bar, gently warped only where ripples disturb n
     vec2 refP = vW.xz + n.xz * 2.6;
@@ -153,7 +155,7 @@ const SURFACE_FRAG = /* glsl */ `
     vec3 col = mix(deepMirror, windowCol, fromAbove ? (0.30 + 0.45 * fresnel) : snell * 0.50);
 
     // Delicate speculars on the bubble rings, pump wake & overhead LED bar reflection
-    col += uSheen * (glintSharp * 0.95 + rippleCatch * 0.34 + ledRect * 0.18 + max(0.0, bubbleSparkle) * 0.22);
+    col += uSheen * (glintSharp * 0.90 + rippleCatch * 0.28 + ledRect * 0.16 + max(0.0, bubbleSparkle) * 0.13);
     col *= mix(0.32, 1.02, uBright);
 
     // Razor-thin glass meniscus right where the water level hugs the 4 Rimless glass panes
@@ -189,6 +191,7 @@ export function createSurface(scene, { lite = false } = {}) {
     uTime: { value: 0 }, uBright: { value: 1 }, uLite: { value: lite ? 1 : 0 },
     uBubblePos: { value: new THREE.Vector2(6.5, 2.0) },
     uPumpPos: { value: new THREE.Vector2(-7.6, -6.3) },
+    uBubbleAmp: { value: 1 },
     uTint: { value: new THREE.Color('#9fc8dc') }, uDeep: { value: new THREE.Color('#2a6688') },
     uSheen: { value: new THREE.Color('#ffffff') }, uPlant: { value: new THREE.Color('#2f6b3a') },
   }]);
@@ -205,7 +208,7 @@ export function createSurface(scene, { lite = false } = {}) {
   const tint = new THREE.Color(), cyan = new THREE.Color('#8fd0ee');
   return {
     mesh,
-    update(time, s, stone, pump) {
+    update(time, s, stone, pump, bubbleActivity = 1) {
       uniforms.uTime.value = time;
       uniforms.uBright.value = s.surface;
       uniforms.uDeep.value.copy(s.board);
@@ -214,6 +217,9 @@ export function createSurface(scene, { lite = false } = {}) {
       uniforms.uSheen.value.copy(s.keyC);
       if (stone) uniforms.uBubblePos.value.set(stone.x, stone.z);
       if (pump) uniforms.uPumpPos.value.set(pump.x + (pump.outlet || 0), pump.z);
+      // Smoothly map bubble intensity (0..2.5) to gentle surface ripple strength (0..1.65)
+      const a = Math.max(0, Number.isFinite(+bubbleActivity) ? +bubbleActivity : 1);
+      uniforms.uBubbleAmp.value = a <= 0 ? 0 : Math.min(1.65, Math.pow(a, 0.65));
     },
     dispose() { geometry.dispose(); material.dispose(); scene.remove(mesh); },
   };

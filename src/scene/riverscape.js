@@ -2758,7 +2758,7 @@ export async function createRiverscape(canvas, options = {}) {
     reef.setActinic(1 - dayFactor);
     tankBox.update(daylight.state);
     bubbles.setLight(0.35 + 0.65 * Math.min(1, daylight.state.keyI / 4.5)); // glass shows the light there is
-    waterSurface.update(elapsed, daylight.state, STONE, PUMP);
+    waterSurface.update(elapsed, daylight.state, STONE, PUMP, bubbles.surfaceActivity);
     shafts.update(elapsed, daylight.state);
 
     if (!reducedMotion) {
