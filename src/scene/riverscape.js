@@ -1210,6 +1210,7 @@ export async function createRiverscape(canvas, options = {}) {
       new THREE.Vector3(-0.95, 2.8, 0), new THREE.Vector3(-0.9, 6.0, 0),
     ]);
     const cableMesh = new THREE.Mesh(new THREE.TubeGeometry(cable, 40, 0.035, 6, false), cableMat);
+    cableMesh.name = 'pumpCable';
     group.add(cableMesh);
 
     // The suction cup it hangs from, stuck to the back glass above the pump (the glass is 0.64
@@ -1374,12 +1375,21 @@ export async function createRiverscape(canvas, options = {}) {
   }
   snails.setArea(snailArea());
 
-  // Ghost shrimp on the sand in the front of the tank: they walk, pick at the sand, groom their
-  // antennae, and now and then flick the tail. They steer round the stones, and the air stone.
-  const shrimp = createShrimp(scene, { count: 2, ground: BED, obstacles: [...obstacles, stoneObstacle] });
-  // Small crabs on the same sand: shy, sitting still with the legs tucked, grazing with their claws,
-  // walking sideways, and climbing the low stones.
-  const crabs = createCrabs(scene, { count: 2, ground: BED, obstacles: [...obstacles, stoneObstacle] });
+  // Ghost shrimp and Red Claw Crabs share the front sand and mutually steer clear of each other
+  // so they never walk through one another.
+  let crabs = null;
+  const shrimp = createShrimp(scene, {
+    count: 2,
+    ground: BED,
+    obstacles: [...obstacles, stoneObstacle],
+    getPeers: () => (crabs ? crabs.list.map((c) => ({ x: c.x, z: c.z, y: c.root.position.y, r: 1.45 * c.size, visible: c.root.visible })) : []),
+  });
+  crabs = createCrabs(scene, {
+    count: 2,
+    ground: BED,
+    obstacles: [...obstacles, stoneObstacle],
+    getPeers: () => shrimp.list.map((s) => ({ x: s.x, z: s.z, y: s.root.position.y, r: 0.34, visible: s.root.visible })),
+  });
 
   // The light of the day (it follows the device's clock, or is set to a look), the surface of the water
   // seen from below, and the beams that come down through it.
@@ -2221,15 +2231,20 @@ export async function createRiverscape(canvas, options = {}) {
     placePump();
   }
   function placePump() {
-    if (fullView && camera.aspect >= 1.25) {
+    if (rimlessMode) {
+      // Keep the internal filter pump + rear cap neatly inside the left rear glass corner of the Rimless 3D tank
+      PUMP.x = -8.8;
+    } else if (fullView && camera.aspect >= 1.25) {
       const halfWidth = Math.tan((camera.fov * Math.PI) / 360) * camera.aspect * (camera.position.z - PUMP.z);
       // set in from the left edge by the pump's own margin and by the notch, converted to world units
       const notch = SAFE.left * ((2 * halfWidth) / Math.max(canvas.clientWidth, 1));
-      PUMP.x = -(halfWidth - 1.4 * PUMP_SCALE - notch);
+      PUMP.x = Math.max(-8.8, -(halfWidth - 1.4 * PUMP_SCALE - notch));
     } else {
       PUMP.x = -7.9 * PUMP_SCALE;
     }
     pumpGroup.position.x = PUMP.x; // the bubbles read PUMP.x each time one is made
+    const cable = pumpGroup.getObjectByName('pumpCable');
+    if (cable) cable.visible = !rimlessMode;
   }
   function setClockArea(top, bottom) {
     // a band too thin to hold digits is ignored, and the default layout is used
@@ -2323,6 +2338,7 @@ export async function createRiverscape(canvas, options = {}) {
     tankClip.value = rimlessMode ? 1 : 0;
     backboard.visible = !rimlessMode;
     daylight.setRimless(rimlessMode);
+    placePump();
     orbitRadiusTarget = rimlessMode ? 28.5 : 21.5;
     assignments = clockAssignments(new Date(), viewFrame(), fish);
   }

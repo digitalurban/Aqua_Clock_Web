@@ -366,7 +366,7 @@
       $('.tag').textContent = 'Where the fish tell the time';
       $('.plat').innerHTML = '<b>iPhone</b><b>iPad</b><b>Mac</b><b>Web</b>';
       $('.url').style.display = '';
-      $('.url').textContent = 'digitalurban.org/Aqua_Clock_Web/app';
+      $('.url').textContent = 'digitalurban.org/Aqua_Clock_Web';
     }
     card.style.opacity = String(cardA);
     card.style.transform = `scale(${0.97 + 0.03 * cardA})`;

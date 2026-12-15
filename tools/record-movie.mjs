@@ -17,7 +17,7 @@ const W = Number(process.env.W || 1920);
 const H = Number(process.env.H || 1080);
 const SECONDS = Number(process.env.SECONDS || 51.72);
 const DSF = Number(process.env.DSF || 1);
-const URL = process.env.URL || 'http://localhost:8765/?view=full&quality=rich&light=day';
+const URL = process.env.URL || 'http://localhost:8765/tank.html?view=full&quality=rich&light=day';
 const AUDIO = process.env.AUDIO || '/Users/andrewhudson-smith/.gemini/antigravity/brain/897e8c2a-667c-480f-9e3e-932c11ea816e/.user_uploaded/uploaded_media_1797338606745.mp3';
 const START = new Date(2026, 11, 15, 12, 0, 30).getTime();
 const WARMUP = 4; // seconds of simulation before filming starts

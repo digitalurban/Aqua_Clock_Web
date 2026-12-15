@@ -2,8 +2,8 @@
 
 **Where the fish tell the time — now in full 360° 3D.** A living freshwater planted tank and saltwater coral reef that runs in your browser, and on iPhone, iPad, and Mac. Every minute, the living shoal gathers into seven-segment 3D digits to spell out the time.
 
-- **[App Page & Showcase Film](https://digitalurban.org/Aqua_Clock_Web/app/)**: features, screenshots, and App Store link.
-- **[Live 3D Web Demo](https://digitalurban.org/Aqua_Clock_Web/)**: runs straight in the browser, nothing to install.
+- **[App Page & Showcase Film](https://digitalurban.org/Aqua_Clock_Web/)**: features, screenshots, showcase video, and App Store link.
+- **[Live 3D Web Demo](https://digitalurban.org/Aqua_Clock_Web/tank.html)**: runs straight in the browser, nothing to install.
 
 ## Showcase film
 

@@ -265,7 +265,7 @@ function makeShrimp(geo, mats) {
   return { root, body, abdomen, legs, antennae, pleopods };
 }
 
-export function createShrimp(scene, { count = 2, ground, obstacles = [] } = {}) {
+export function createShrimp(scene, { count = 2, ground, obstacles = [], getPeers = () => [] } = {}) {
   const geo = {
     sphere: new THREE.SphereGeometry(1, 14, 10),
     horn: (() => { const g = new THREE.ConeGeometry(0.03, 0.2, 6); g.rotateZ(-Math.PI / 2); g.translate(0.1, 0, 0); return g; })(),
@@ -429,7 +429,7 @@ export function createShrimp(scene, { count = 2, ground, obstacles = [] } = {}) 
     else s.timer = rand(2, 5);
   }
 
-  // steer away from the stones (all but the one it means to be on), slowing as it gets close
+  // steer away from the stones (all but the one it means to be on), other shrimp, and crabs
   function steerAway(s, except, height = 0) {
     let steer = 0;
     s.nearest = 9;
@@ -444,6 +444,29 @@ export function createShrimp(scene, { count = 2, ground, obstacles = [] } = {}) 
         const away = Math.atan2(-dz, dx);
         steer += clamp(wrapPI(away - s.heading), -1, 1) * (0.7 - surface) * 3.2;
         if (surface < 0.2) s.slow = Math.min(s.slow, Math.max(0.2, surface / 0.2));
+      }
+    }
+    const sy = (s.gy ?? ground(s.x, s.z)) + (s.alt || 0);
+    for (const other of list) {
+      if (other === s || !other.root.visible) continue;
+      const oy = (other.gy ?? ground(other.x, other.z)) + (other.alt || 0);
+      if (Math.abs(oy - sy) > 0.4) continue;
+      const dx = s.x - other.x, dz = s.z - other.z;
+      const surface = Math.hypot(dx, dz) - 0.55;
+      if (surface < 0.45) {
+        const away = Math.atan2(-dz, dx);
+        steer += clamp(wrapPI(away - s.heading), -1, 1) * (0.45 - surface) * 5.0;
+      }
+    }
+    for (const p of getPeers()) {
+      if (!p || !p.visible) continue;
+      if (Math.abs((p.y ?? sy) - sy) > 0.45) continue;
+      const dx = s.x - p.x, dz = s.z - p.z;
+      const surface = Math.hypot(dx, dz) - (p.r ?? 0.38) - 0.32;
+      if (surface < 0.65) {
+        const away = Math.atan2(-dz, dx);
+        steer += clamp(wrapPI(away - s.heading), -1, 1) * (0.65 - surface) * 6.5;
+        if (surface < 0.14) s.slow = Math.min(s.slow, 0.25);
       }
     }
     return steer;
@@ -605,6 +628,39 @@ export function createShrimp(scene, { count = 2, ground, obstacles = [] } = {}) 
         s.x = clamp(s.x, area.minX - 2, area.maxX + 2);
         s.z = clamp(s.z, -4, area.maxZ + 1);
         if (!swimmingNow) s.stride += dt * (9 + speed * 30);   // unhurried steps
+      }
+
+      // Keep shrimp cleanly separated from crabs and each other on the sand/rocks
+      if (!swimmingNow) {
+        const curY = (s.gy ?? ground(s.x, s.z)) + (s.alt || 0);
+        for (const p of getPeers()) {
+          if (!p || !p.visible) continue;
+          if (Math.abs((p.y ?? curY) - curY) > 0.45) continue;
+          const dx = s.x - p.x, dz = s.z - p.z, dist = Math.hypot(dx, dz) || 1e-3;
+          const want = (p.r ?? 0.38) + 0.34;
+          if (dist < want) {
+            const k = Math.min(want - dist, 0.9 * dt) / dist;
+            s.x += dx * k;
+            s.z += dz * k;
+            // If resting/foraging when a crab walks right up, politely step away
+            if (s.state === 'forage' || s.state === 'groom') {
+              s.heading = Math.atan2(-dz, dx);
+              s.state = 'walk';
+              s.timer = rand(3, 6);
+            }
+          }
+        }
+        for (const other of list) {
+          if (other === s || !other.root.visible) continue;
+          const oy = (other.gy ?? ground(other.x, other.z)) + (other.alt || 0);
+          if (Math.abs(oy - curY) > 0.4) continue;
+          const dx = s.x - other.x, dz = s.z - other.z, dist = Math.hypot(dx, dz) || 1e-3;
+          if (dist < 0.56) {
+            const k = Math.min(0.56 - dist, 0.7 * dt) / dist;
+            s.x += dx * k;
+            s.z += dz * k;
+          }
+        }
       }
 
       // stand on the surface (sand or stone), and tilt to follow it; both are eased, and the

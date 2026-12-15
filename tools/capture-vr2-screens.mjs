@@ -43,7 +43,7 @@ try {
   await send('Page.enable');
   await send('Runtime.enable');
   await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false });
-  await send('Page.navigate', { url: 'http://localhost:8765/?view=full&quality=rich&light=day' });
+  await send('Page.navigate', { url: 'http://localhost:8765/tank.html?view=full&quality=rich&light=day' });
   for (let i = 0; i < 100; i++) { await sleep(150); if (await ev('!!window.__aqua').catch(() => false)) break; }
   await ev(`(() => {
     const s = document.createElement('style');

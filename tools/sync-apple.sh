@@ -10,7 +10,7 @@ WEB="$ROOT/apple/AquaClock/Web"
 mkdir -p "$WEB"
 rm -rf "$WEB/vendor" "$WEB/classic"
 perl -0pe 's#https://cdn\.jsdelivr\.net/npm/three\@[0-9.]+/build/three\.module\.js#./vendor/three/build/three.module.js#; s#[ \t]*<link rel="preconnect" href="https://fonts\.[^"]*"[^>]*/>\n##g; s#[ \t]*<link\s+href="https://fonts\.googleapis\.com[^>]*/>\n##' \
-    "$ROOT/index.html" > "$WEB/index.html"
+    "$ROOT/tank.html" > "$WEB/index.html"
 cp -R "$ROOT/vendor" "$WEB/vendor"
 cp -R "$ROOT/classic" "$WEB/classic"
 echo "Synced web app into $WEB"

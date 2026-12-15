@@ -176,7 +176,7 @@ function makeCrab(geo, mats) {
     const elbow = new THREE.Group();
     elbow.position.x = 0.42;
     elbow.rotation.y = s * 0.75;
-    elbow.rotation.z = -0.1;
+    elbow.rotation.z = 0.06;
     upper.add(elbow);
     elbow.add(new THREE.Mesh(geo.arm2, mats.claw));
     const hand = new THREE.Group();
@@ -222,7 +222,7 @@ function makeCrab(geo, mats) {
   return { root, body, arms, legs };
 }
 
-export function createCrabs(scene, { count = 2, ground, obstacles = [] } = {}) {
+export function createCrabs(scene, { count = 2, ground, obstacles = [], getPeers = () => [] } = {}) {
   const geo = {
     sphere: new THREE.SphereGeometry(1, 16, 12),
     stalk: new THREE.CylinderGeometry(0.028, 0.032, 0.11, 6),
@@ -355,19 +355,42 @@ export function createCrabs(scene, { count = 2, ground, obstacles = [] } = {}) {
     else { s.state = 'forage'; s.timer = rand(4, 9); }
   }
 
-  // steer away from the stones (all but the one it means to be on), slowing as it gets close
+  // steer away from the stones (all but the one it means to be on), other crabs, and shrimp
   function steerAway(s, except) {
     let steer = 0;
     s.nearest = 9;
     for (const o of solid) {
       if (o === except) continue;
       const dx = s.x - o.center.x, dz = s.z - o.center.z;
-      const surface = Math.hypot(dx, dz) - o.radius - 0.9 * s.size;
+      // Leave ample room for outstretched pincers (~1.5 * size) so claws never clip into rocks
+      const surface = Math.hypot(dx, dz) - o.radius - 1.65 * s.size;
       if (surface < s.nearest) s.nearest = surface;
-      if (surface < 0.4) {
+      if (surface < 0.55) {
         const away = Math.atan2(-dz, dx);
-        steer += clamp(wrapPI(away - s.heading), -1, 1) * (0.4 - surface) * 4.5;
-        if (surface < 0.1) s.slow = Math.min(s.slow, Math.max(0.2, surface / 0.1));
+        steer += clamp(wrapPI(away - s.heading), -1, 1) * (0.55 - surface) * 4.8;
+        if (surface < 0.14) s.slow = Math.min(s.slow, Math.max(0.18, surface / 0.14));
+      }
+    }
+    const sy = s.gy ?? ground(s.x, s.z);
+    for (const other of list) {
+      if (other === s || !other.root.visible) continue;
+      const dx = s.x - other.x, dz = s.z - other.z;
+      const surface = Math.hypot(dx, dz) - 1.45 * (s.size + other.size);
+      if (surface < 0.45) {
+        const away = Math.atan2(-dz, dx);
+        steer += clamp(wrapPI(away - s.heading), -1, 1) * (0.45 - surface) * 5.2;
+        if (surface < 0.10) s.slow = Math.min(s.slow, 0.25);
+      }
+    }
+    for (const p of getPeers()) {
+      if (!p || !p.visible) continue;
+      if (Math.abs((p.y ?? sy) - sy) > 0.45) continue;
+      const dx = s.x - p.x, dz = s.z - p.z;
+      const surface = Math.hypot(dx, dz) - (p.r ?? 0.30) - 1.45 * s.size;
+      if (surface < 0.55) {
+        const away = Math.atan2(-dz, dx);
+        steer += clamp(wrapPI(away - s.heading), -1, 1) * (0.55 - surface) * 6.0;
+        if (surface < 0.12) s.slow = Math.min(s.slow, 0.2);
       }
     }
     return steer;
@@ -447,11 +470,28 @@ export function createCrabs(scene, { count = 2, ground, obstacles = [] } = {}) {
       // it faces a quarter turn from the way it travels, toward the leading flank, and turns to it gradually
       s.face += wrapPI(s.heading + s.side * Math.PI / 2 - s.face) * Math.min(1, dt * 5);
 
-      // a safety net: if the sand strip moved or a turn carried it into a tall rock, ease it out along the line
-      // from the rock's centre, slowly (steering does the real avoiding)
+      // Safety net: keep crab shell AND outstretched pincers clear of boulders, other crabs, and shrimp
       for (const o of solid) {
-        const dx = s.x - o.center.x, dz = s.z - o.center.z, dist = Math.hypot(dx, dz) || 1e-3, want = o.radius + 0.3 * s.size;
-        if (dist < want) { const k = Math.min(want - dist, 0.15 * dt) / dist; s.x += dx * k; s.z += dz * k; }   // gently, never a shove
+        const dx = s.x - o.center.x, dz = s.z - o.center.z, dist = Math.hypot(dx, dz) || 1e-3, want = o.radius + 1.48 * s.size;
+        if (dist < want) { const k = Math.min(want - dist, 0.55 * dt) / dist; s.x += dx * k; s.z += dz * k; }
+      }
+      const curY = s.gy ?? ground(s.x, s.z);
+      for (const other of list) {
+        if (other === s || !other.root.visible) continue;
+        const dx = s.x - other.x, dz = s.z - other.z, dist = Math.hypot(dx, dz) || 1e-3;
+        const want = 1.40 * (s.size + other.size);
+        if (dist < want) { const k = Math.min(want - dist, 0.65 * dt) / dist; s.x += dx * k; s.z += dz * k; }
+      }
+      for (const p of getPeers()) {
+        if (!p || !p.visible) continue;
+        if (Math.abs((p.y ?? curY) - curY) > 0.45) continue;
+        const dx = s.x - p.x, dz = s.z - p.z, dist = Math.hypot(dx, dz) || 1e-3;
+        const want = (p.r ?? 0.30) + 1.42 * s.size;
+        if (dist < want) {
+          const k = Math.min(want - dist, 0.85 * dt) / dist;
+          s.x += dx * k;
+          s.z += dz * k;
+        }
       }
 
       // stand on the surface (sand or stone), and tilt to it; both are eased, and the tilt halved
@@ -509,14 +549,23 @@ export function createCrabs(scene, { count = 2, ground, obstacles = [] } = {}) {
         placeLeg(l, l.sx + reach0 * l.dirX, l.sz + reach0 * l.dirZ + s.side * q, lift, bodyY);
       }
 
-      // claws: held forward and a little out; grazing, each in turn brings food in to the mouth
+      // claws: held forward and cleanly above the sand/stones; lift automatically when facing rising rock
       const grazing = s.state === 'forage' || s.state === 'perch';
+      const clawReach = 1.25 * s.size;
+      const frontX = s.x + Math.cos(s.face) * clawReach;
+      const frontZ = s.z - Math.sin(s.face) * clawReach;
+      let frontSurf = heightAt(s, frontX, frontZ);
+      for (const o of solid) {
+        const fd = Math.hypot(frontX - o.center.x, frontZ - o.center.z);
+        if (fd < o.radius + 0.16) frontSurf = Math.max(frontSurf, s.gy + 0.35 * s.size);
+      }
+      const slopeLift = clamp((frontSurf - s.gy) / Math.max(0.05, 0.65 * s.size), 0, 0.82);
       for (const a of s.arms) {
         const cycle = Math.sin(time * 2.6 + s.phase + (a.s > 0 ? 0 : Math.PI));
-        const pull = grazing ? Math.max(0, cycle) : restingNow ? 0.45 : 0.1 + 0.08 * Math.sin(time * 1.1 + a.s);
-        a.shoulder.rotation.y = -a.s * (0.55 - 0.4 * pull);
-        a.shoulder.rotation.z = -0.55 * pull;
-        a.upper.rotation.z = 0.05 - 0.05 * pull;
+        const pull = grazing ? Math.max(0, cycle) : restingNow ? 0.35 : 0.08 + 0.06 * Math.sin(time * 1.1 + a.s);
+        a.shoulder.rotation.y = -a.s * (0.55 - 0.36 * pull);
+        a.shoulder.rotation.z = 0.14 - 0.22 * pull + slopeLift;
+        a.upper.rotation.z = 0.12 - 0.04 * pull;
         // the fingers open and shut as it picks
         a.mover.rotation.y = a.s * (0.1 + (grazing ? 0.4 * Math.abs(Math.sin(time * 5.2 + a.s * 1.3 + s.phase)) : 0.06));
       }
@@ -559,7 +608,7 @@ export function createCrabs(scene, { count = 2, ground, obstacles = [] } = {}) {
           // its own part of the strip first, then the whole of it
           x = tries < 200 ? rand(lo + 0.2, hi - 0.2) : rand(area.minX + 0.4, area.maxX - 0.4);
           z = rand(area.minZ + 0.1, area.maxZ - 0.1);
-          ok = clearOfRock(x, z, 0.1);
+          ok = clearOfRock(x, z, 0.48);
           tries++;
         }
         s.x = x; s.z = z;

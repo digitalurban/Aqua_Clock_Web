@@ -160,10 +160,12 @@ export function createSurface(scene, { lite = false } = {}) {
   const geometry = new THREE.PlaneGeometry(34, 18, segX, segZ);
   geometry.rotateX(Math.PI / 2); // lies flat, facing down into the water
   const uniforms = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
-    uTime: { value: 0 }, uBright: { value: 1 }, uLite: { value: lite ? 1 : 0 }, uTankClip: tankClip,
+    uTime: { value: 0 }, uBright: { value: 1 }, uLite: { value: lite ? 1 : 0 },
     uTint: { value: new THREE.Color('#9fc8dc') }, uDeep: { value: new THREE.Color('#2a6688') },
     uSheen: { value: new THREE.Color('#ffffff') }, uPlant: { value: new THREE.Color('#2f6b3a') },
   }]);
+  // Bind live shared uniform reference AFTER merge (merge clones objects) so Rimless clipping updates immediately
+  uniforms.uTankClip = tankClip;
   const material = new THREE.ShaderMaterial({
     uniforms, fog: true, vertexShader: SURFACE_VERT, fragmentShader: SURFACE_FRAG,
     transparent: true, depthWrite: false, side: THREE.DoubleSide,
@@ -189,15 +191,24 @@ export function createSurface(scene, { lite = false } = {}) {
 
 const BEAM_VERT = /* glsl */ `
   varying vec2 vUv;
-  void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+  varying vec3 vWorldPos;
+  void main() {
+    vUv = uv;
+    vec4 wp = modelMatrix * vec4(position, 1.0);
+    vWorldPos = wp.xyz;
+    gl_Position = projectionMatrix * viewMatrix * wp;
+  }`;
 
 const BEAM_FRAG = /* glsl */ `
   uniform float uTime;
   uniform float uStrength;
   uniform float uSeed;
+  uniform float uTankClip;
   uniform vec3 uColor;
   varying vec2 vUv;
+  varying vec3 vWorldPos;
   void main() {
+    if (uTankClip > 0.5 && (vWorldPos.y > ${SURFACE_Y.toFixed(1)} || abs(vWorldPos.x) > 10.72 || vWorldPos.z < -7.02 || vWorldPos.z > 4.02)) discard;
     float across = clamp(1.0 - abs(vUv.x - 0.5) * 2.0, 0.0, 1.0);
     float profile = pow(across, 2.0);
     float down = pow(vUv.y, 1.15);                     // uv.y is 1 at the surface, 0 at the far end
@@ -217,7 +228,7 @@ export function createShafts(scene, { lite = false } = {}) {
   const beams = [];
   for (let i = 0; i < count; i++) {
     const material = new THREE.ShaderMaterial({
-      uniforms: { uTime: { value: 0 }, uStrength: { value: 0 }, uSeed: { value: rand(0, 100) }, uColor: { value: new THREE.Color() } },
+      uniforms: { uTime: { value: 0 }, uStrength: { value: 0 }, uSeed: { value: rand(0, 100) }, uTankClip: tankClip, uColor: { value: new THREE.Color() } },
       vertexShader: BEAM_VERT, fragmentShader: BEAM_FRAG,
       transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
     });
