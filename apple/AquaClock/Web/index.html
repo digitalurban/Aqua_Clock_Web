@@ -996,7 +996,7 @@ function waterLitShader(shader, { perLight = "" } = {}) {
     .replace(
       "#include <lights_fragment_begin>",
       /* glsl */ `
-      if (uTankClip > 0.5 && (abs(vWaterPosition.x) > 10.76 || vWaterPosition.z < -7.06 || vWaterPosition.z > 4.06)) discard;
+      if (uTankClip > 0.5 && (abs(vWaterPosition.x) > 10.76 || vWaterPosition.z < -7.06 || vWaterPosition.z > 4.06 || vWaterPosition.y < -1.20)) discard;
       gWaterLight = waterLight(vWaterPosition, waterTime) * vWaterDrift;
       #include <lights_fragment_begin>
     `,
@@ -3999,9 +3999,28 @@ const BEDS = [
 const grassHeight = (x) => 4.8 + 4.4 * smoothstep(3.6, 8.2, Math.abs(x));
 
 function createPlants(scene, {
-  backgroundDensity = 0.7, backgroundRows = 20, backgroundCols = 2, animatedShadows = true,
+  backgroundDensity = 0.7, backgroundRows = 20, backgroundCols = 2, animatedShadows = true, obstacles = [],
 } = {}) {
   const batch = new GeometryBatch();
+  // Push any plant root out of rock footprints so rosettes & leaves never sprout inside boulders
+  const nudgeClear = (x, z, pad = 0.22) => {
+    let px = x, pz = z;
+    for (let pass = 0; pass < 3; pass++) {
+      for (const o of obstacles) {
+        const rx = (o.mesh ? o.mesh.scale.x : o.radius) + pad;
+        const rz = (o.mesh ? o.mesh.scale.z : o.radius) + pad;
+        const dx = px - o.center.x, dz = pz - o.center.z;
+        const q = (dx * dx) / (rx * rx) + (dz * dz) / (rz * rz);
+        if (q < 1) {
+          const d = Math.sqrt(q) || 0.001;
+          const k = 1.04 / d;
+          px = o.center.x + dx * k;
+          pz = o.center.z + dz * k;
+        }
+      }
+    }
+    return [px, pz];
+  };
   const density = Number.isFinite(backgroundDensity) ? Math.max(0, Math.min(1, backgroundDensity)) : 0.7;
   const stats = { backgroundCandidates: 0, backgroundKept: 0 };
   const background = {
@@ -4026,8 +4045,7 @@ function createPlants(scene, {
       for (let i = 0; i < rosettes; i++) {
         const a = range(0, TAU),
           d = spread * Math.sqrt(random());
-        const x = cx + Math.cos(a) * d,
-          z = cz + Math.sin(a) * d * 0.7;
+        const [x, z] = nudgeClear(cx + Math.cos(a) * d, cz + Math.sin(a) * d * 0.7, 0.24);
         ribbonRosette(
           batch,
           x,
@@ -4076,8 +4094,10 @@ function createPlants(scene, {
     [3.6, -0.6, 1.3, 9],
     [1.7, 0.6, 1.1, 8],
     [4.2, -1.6, 1.8, 10],
-  ])
-    ribbonRosette(batch, x, z, h, n);
+  ]) {
+    const [nx, nz] = nudgeClear(x, z, 0.20);
+    ribbonRosette(batch, nx, nz, h, n);
+  }
   // Fern tufts: three on the moss clump at the fork of the trunk, the rest in the crevices
   // where stone meets sand.
   for (const [x, y, z, s, n, onWood] of [
@@ -4113,6 +4133,38 @@ function createPlants(scene, {
     [-8.55, -3.3, 6.1, 5],
   ])
     ribbonRosette(batch, x, z, height, leaves);
+  // Wrap any foliage vertices (grass, ferns, broadleaf, stems) cleanly around rock ellipsoids
+  // so no leaf or stem ever pokes through a boulder.
+  if (obstacles.length) {
+    const pos = batch.positions;
+    const rocks = obstacles.map((o) => ({
+      cx: o.center.x,
+      cy: o.mesh ? o.mesh.position.y : o.center.y,
+      cz: o.center.z,
+      rx: (o.mesh ? o.mesh.scale.x : o.radius) * 1.10 + 0.08,
+      ry: (o.mesh ? o.mesh.scale.y : o.radius) * 1.10 + 0.08,
+      rz: (o.mesh ? o.mesh.scale.z : o.radius) * 1.10 + 0.08,
+    }));
+    for (let i = 0; i < pos.length; i += 3) {
+      let vx = pos[i], vy = pos[i + 1], vz = pos[i + 2];
+      for (const r of rocks) {
+        const dx = (vx - r.cx) / r.rx;
+        const dy = (vy - r.cy) / r.ry;
+        const dz = (vz - r.cz) / r.rz;
+        const q = dx * dx + dy * dy + dz * dz;
+        if (q < 1) {
+          const d = Math.sqrt(q) || 0.001;
+          const k = 1.03 / d;
+          vx = r.cx + dx * k * r.rx;
+          vy = Math.max(vy, r.cy + dy * k * r.ry);
+          vz = r.cz + dz * k * r.rz;
+        }
+      }
+      pos[i] = vx;
+      pos[i + 1] = vy;
+      pos[i + 2] = vz;
+    }
+  }
   const mesh = new THREE.Mesh(batch.geometry(), foliageMaterial());
   mesh.name = 'Aquatic planting';
   mesh.customDepthMaterial = foliageDepth({ animated: animatedShadows });
@@ -7906,10 +7958,10 @@ function createTankBox(scene) {
   scene.add(group);
 
   const W = 21.6;
-  const H = SURFACE_Y + 1.05;
+  const Y0 = -1.25;
+  const H = (SURFACE_Y + 0.70) - Y0;
   const D = 11.2;
   const ZC = -1.5;
-  const Y0 = -0.35;
   const X_IN = W / 2 - 0.04;      // 10.76
   const Z_FRONT = ZC + D / 2 - 0.04; // 4.06
   const Z_BACK = ZC - D / 2 + 0.04;  // -7.06
@@ -9238,7 +9290,7 @@ async function createRiverscape(canvas, options = {}) {
   const saltSandColor = new THREE.Color('#f4f0e4'); // bright aragonite coral sand
   const freshRockColor = rockMaterial.color.clone();
   const saltRockColor = new THREE.Color('#847a8c'); // coralline-tinted live rock
-  const plants = createPlants(scene, { animatedShadows: !reducedMotion });
+  const plants = createPlants(scene, { animatedShadows: !reducedMotion, obstacles });
   createParticles(scene, { thickets: plants.thickets });
   const reef = createReef(scene, { ground: groundHeight, rockMaterial });
   const extraFish = createExtraFish(scene, { ground: groundHeight });

@@ -1155,7 +1155,7 @@ export async function createRiverscape(canvas, options = {}) {
   const saltSandColor = new THREE.Color('#f4f0e4'); // bright aragonite coral sand
   const freshRockColor = rockMaterial.color.clone();
   const saltRockColor = new THREE.Color('#847a8c'); // coralline-tinted live rock
-  const plants = createPlants(scene, { animatedShadows: !reducedMotion });
+  const plants = createPlants(scene, { animatedShadows: !reducedMotion, obstacles });
   createParticles(scene, { thickets: plants.thickets });
   const reef = createReef(scene, { ground: groundHeight, rockMaterial });
   const extraFish = createExtraFish(scene, { ground: groundHeight });

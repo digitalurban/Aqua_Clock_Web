@@ -214,7 +214,7 @@ export function waterLitShader(shader, { perLight = "" } = {}) {
     .replace(
       "#include <lights_fragment_begin>",
       /* glsl */ `
-      if (uTankClip > 0.5 && (abs(vWaterPosition.x) > 10.76 || vWaterPosition.z < -7.06 || vWaterPosition.z > 4.06)) discard;
+      if (uTankClip > 0.5 && (abs(vWaterPosition.x) > 10.76 || vWaterPosition.z < -7.06 || vWaterPosition.z > 4.06 || vWaterPosition.y < -1.20)) discard;
       gWaterLight = waterLight(vWaterPosition, waterTime) * vWaterDrift;
       #include <lights_fragment_begin>
     `,

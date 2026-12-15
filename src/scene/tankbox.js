@@ -18,10 +18,10 @@ export function createTankBox(scene) {
   scene.add(group);
 
   const W = 21.6;
-  const H = SURFACE_Y + 1.05;
+  const Y0 = -1.25;
+  const H = (SURFACE_Y + 0.70) - Y0;
   const D = 11.2;
   const ZC = -1.5;
-  const Y0 = -0.35;
   const X_IN = W / 2 - 0.04;      // 10.76
   const Z_FRONT = ZC + D / 2 - 0.04; // 4.06
   const Z_BACK = ZC - D / 2 + 0.04;  // -7.06
