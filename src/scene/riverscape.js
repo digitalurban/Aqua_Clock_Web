@@ -1852,20 +1852,56 @@ export async function createRiverscape(canvas, options = {}) {
   let lookX = 0;
   let lookY = 4.15;
   let lookZ = ORBIT_PIVOT_Z;
+  let panTargetX = 0;
+  let panTargetY = 0;
+  let panTargetZ = 0;
+  let panX = 0;
+  let panY = 0;
+  let panZ = 0;
+  let panning = false;
+  let panPrevX = 0;
+  let panPrevY = 0;
   let followTarget = null;
+  let followCycleIdx = -1;
   const pickProj = new THREE.Vector3();
   const followPosTmp = new THREE.Vector3();
-  // Multi-touch tracking for native 2-finger pinch-to-zoom + 1-finger 360° orbit
+  const panRight = new THREE.Vector3();
+  const panUp = new THREE.Vector3();
+  // Multi-touch tracking for native 2-finger pinch-to-zoom + 2-finger pan + 1-finger 360° orbit
   const activePointers = new Map();
   let pinchStartDist = 0;
   let pinchStartRadius = 21.5;
+  let pinchPrevMidX = 0;
+  let pinchPrevMidY = 0;
   let wasPinching = false;
 
   canvas.style.touchAction = 'none';
 
+  function applyPanDelta(dx, dy) {
+    if (followTarget) {
+      // Detach smoothly from follow target without jumping the camera
+      panTargetX = clamp(lookX, -8.5, 8.5);
+      panTargetY = clamp(lookY - baseLookY, -3.2, 4.4);
+      panTargetZ = clamp(lookZ - ORBIT_PIVOT_Z, -5.5, 5.5);
+      panX = panTargetX;
+      panY = panTargetY;
+      panZ = panTargetZ;
+      followCycleIdx = -1;
+      setFollow(null);
+    }
+    const scale = orbitRadius * 0.00145;
+    camera.matrixWorld.extractBasis(panRight, panUp, followPosTmp);
+    panTargetX = clamp(panTargetX - (panRight.x * dx - panUp.x * dy) * scale, -8.5, 8.5);
+    panTargetY = clamp(panTargetY - (panRight.y * dx - panUp.y * dy) * scale, -3.2, 4.4);
+    panTargetZ = clamp(panTargetZ - (panRight.z * dx - panUp.z * dy) * scale, -5.5, 5.5);
+  }
+
   function setFollow(target) {
     followTarget = target || null;
     if (followTarget) {
+      panTargetX = 0;
+      panTargetY = 0;
+      panTargetZ = 0;
       orbitRadiusTarget = followTarget.radius;
       orbitTargetPitch = followTarget.pitch ?? 0.16;
     }
@@ -1877,10 +1913,79 @@ export async function createRiverscape(canvas, options = {}) {
   }
 
   function resetView() {
+    followCycleIdx = -1;
     if (followTarget) setFollow(null);
+    panTargetX = 0;
+    panTargetY = 0;
+    panTargetZ = 0;
     orbitTargetYaw = 0;
     orbitTargetPitch = 0;
     orbitRadiusTarget = rimlessMode ? 28.5 : 21.5;
+  }
+
+  function cycleFollow() {
+    const candidates = [];
+    if (creatureOn.crabs) {
+      const c = crabs.list.find((x) => x.root.visible);
+      if (c) candidates.push({
+        label: 'Red Claw Crab', radius: 3.8, pitch: 0.28,
+        getPos: (out) => out.copy(c.root.position).setY(c.root.position.y + 0.22),
+        isVisible: () => creatureOn.crabs && c.root.visible,
+      });
+    }
+    if (creatureOn.shrimp) {
+      const s = shrimp.list.find((x) => x.root.visible);
+      if (s) candidates.push({
+        label: 'Ghost Shrimp', radius: 3.6, pitch: 0.24,
+        getPos: (out) => out.copy(s.root.position).setY(s.root.position.y + 0.16),
+        isVisible: () => creatureOn.shrimp && s.root.visible,
+      });
+    }
+    if (creatureOn.snails) {
+      const s = snails.list.find((x) => x.group.visible);
+      if (s) candidates.push({
+        label: 'Aquarium Snail', radius: 3.6, pitch: 0.12,
+        getPos: (out) => out.copy(s.group.position),
+        isVisible: () => creatureOn.snails && s.group.visible,
+      });
+    }
+    if (clownMesh.visible && clowns.length) {
+      const c = clowns[0];
+      candidates.push({
+        label: 'Clownfish', radius: 4.8, pitch: 0.10,
+        getPos: (out) => out.copy(c.position),
+        isVisible: () => clownMesh.visible,
+      });
+    }
+    const seenLabels = new Set();
+    for (const s of extraFish.swimmers) {
+      if (!s.group.visible) continue;
+      const lbl = s.label || 'Showcase Fish';
+      if (seenLabels.has(lbl)) continue;
+      seenLabels.add(lbl);
+      candidates.push({
+        label: lbl, radius: 5.2, pitch: 0.08,
+        getPos: (out) => out.copy(s.mesh.position),
+        isVisible: () => s.group.visible,
+      });
+    }
+    if (fish.length) {
+      const shoalKey = currentBiome === 'saltwater' ? currentSaltShoal : currentFreshShoal;
+      const f = fish[0];
+      candidates.push({
+        label: SHOAL_LABEL[shoalKey] || 'Shoal Fish', radius: 4.2, pitch: 0.08,
+        getPos: (out) => out.copy(f.position),
+        isVisible: () => fish.length > 0,
+      });
+    }
+    if (!candidates.length) { resetView(); return null; }
+    followCycleIdx = (followCycleIdx + 1) % (candidates.length + 1);
+    if (followCycleIdx === candidates.length) {
+      resetView();
+      return null;
+    }
+    setFollow(candidates[followCycleIdx]);
+    return candidates[followCycleIdx].label;
   }
 
   const SHOAL_LABEL = {
@@ -2043,20 +2148,39 @@ export async function createRiverscape(canvas, options = {}) {
     return Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
   }
 
+  function pinchMidpoint() {
+    const pts = Array.from(activePointers.values());
+    if (pts.length < 2) return { x: 0, y: 0 };
+    return { x: (pts[0].x + pts[1].x) * 0.5, y: (pts[0].y + pts[1].y) * 0.5 };
+  }
+
   function onPointerDown(event) {
-    if (event.target !== canvas || event.button > 0) return;
+    if (event.target !== canvas) return;
     if (document.body.classList.contains('settings-open')) return;
+    if (event.button === 2 || (event.button === 0 && event.shiftKey)) {
+      panning = true;
+      dragging = false;
+      panPrevX = event.clientX;
+      panPrevY = event.clientY;
+      return;
+    }
+    if (event.button > 0) return;
     activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     if (activePointers.size === 2) {
-      // Two-finger pinch-to-zoom begins
+      // Two-finger pinch-to-zoom + two-finger drag-to-pan begins
       dragging = false;
+      panning = false;
       wasPinching = true;
       pinchStartDist = Math.max(10, pinchDistance());
       pinchStartRadius = orbitRadiusTarget;
+      const mid = pinchMidpoint();
+      pinchPrevMidX = mid.x;
+      pinchPrevMidY = mid.y;
       return;
     }
     if (activePointers.size === 1) {
       dragging = true;
+      panning = false;
       wasPinching = false;
       dragStartX = event.clientX;
       dragStartY = event.clientY;
@@ -2066,6 +2190,14 @@ export async function createRiverscape(canvas, options = {}) {
     }
   }
   function onPointerMove(event) {
+    if (panning && !reducedMotion) {
+      const dx = event.clientX - panPrevX;
+      const dy = event.clientY - panPrevY;
+      panPrevX = event.clientX;
+      panPrevY = event.clientY;
+      applyPanDelta(dx, dy);
+      return;
+    }
     if (activePointers.has(event.pointerId)) {
       activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     }
@@ -2076,6 +2208,12 @@ export async function createRiverscape(canvas, options = {}) {
         const maxR = 38.0;
         orbitRadiusTarget = clamp(pinchStartRadius * (pinchStartDist / dist), minR, maxR);
       }
+      const mid = pinchMidpoint();
+      const mdx = mid.x - pinchPrevMidX;
+      const mdy = mid.y - pinchPrevMidY;
+      pinchPrevMidX = mid.x;
+      pinchPrevMidY = mid.y;
+      if (Math.hypot(mdx, mdy) > 0.5) applyPanDelta(mdx, mdy);
       return;
     }
     const p = screenToTank(event.clientX, event.clientY, 0.8);
@@ -2096,6 +2234,7 @@ export async function createRiverscape(canvas, options = {}) {
     pointerIdle = 0;
   }
   function onPointerUp(event) {
+    if (panning) { panning = false; return; }
     activePointers.delete(event.pointerId);
     if (activePointers.size === 1 && wasPinching) {
       // Smoothly hand back to single-finger orbit if one finger stays down after a pinch
@@ -2115,15 +2254,19 @@ export async function createRiverscape(canvas, options = {}) {
     dragging = false;
     if (!wasPinching && dragMoved <= 6 && event.target === canvas) {
       const now = performance.now();
-      if (now - lastTapTime < 320) {
-        // Double-tap / double-click resets the 3D orbit, follow cam & zoom smoothly back to center
-        resetView();
+      if (now - lastTapTime < 340) {
+        // Double-tap / double-click on an occupant follows it; double-tap empty water resets to Front Clock View
+        const hit = pickOccupant(event.clientX, event.clientY);
+        if (hit) {
+          followCycleIdx = -1;
+          setFollow(hit);
+        } else {
+          resetView();
+        }
         lastTapTime = 0;
       } else {
         lastTapTime = now;
-        // Tap any tank occupant (crab, shrimp, snail, clownfish, showcase or shoal fish) to follow it
-        const hit = pickOccupant(event.clientX, event.clientY);
-        if (hit) setFollow(hit);
+        // Single tap cleanly wakes the control bar without hijacking the camera
       }
     }
     if (activePointers.size === 0) wasPinching = false;
@@ -2148,6 +2291,8 @@ export async function createRiverscape(canvas, options = {}) {
     parallaxTargetY = clamp((event.beta - 55) / 30, -1, 1) * 0.24;
   }
 
+  const onContextMenu = (e) => e.preventDefault();
+  canvas.addEventListener('contextmenu', onContextMenu);
   canvas.addEventListener('pointerdown', onPointerDown, { passive: true });
   window.addEventListener('pointermove', onPointerMove, { passive: true });
   window.addEventListener('pointerup', onPointerUp, { passive: true });
@@ -2626,9 +2771,14 @@ export async function createRiverscape(canvas, options = {}) {
       orbitPitch += (orbitTargetPitch - orbitPitch) * orbitEase;
       orbitRadius += (orbitRadiusTarget - orbitRadius) * Math.min(1, dt * 4.5);
 
-      let wantLookX = 0;
-      let wantLookY = baseLookY;
-      let wantLookZ = ORBIT_PIVOT_Z;
+      const panEase = Math.min(1, dt * (panning || activePointers.size === 2 ? 12.0 : 5.0));
+      panX += (panTargetX - panX) * panEase;
+      panY += (panTargetY - panY) * panEase;
+      panZ += (panTargetZ - panZ) * panEase;
+
+      let wantLookX = panX;
+      let wantLookY = baseLookY + panY;
+      let wantLookZ = ORBIT_PIVOT_Z + panZ;
       if (followTarget) {
         followTarget.getPos(followPosTmp);
         wantLookX = followPosTmp.x;
@@ -2811,6 +2961,7 @@ export async function createRiverscape(canvas, options = {}) {
     running = false;
     resizeObserver.disconnect();
     intersectionObserver.disconnect();
+    canvas.removeEventListener('contextmenu', onContextMenu);
     canvas.removeEventListener('pointerdown', onPointerDown);
     window.removeEventListener('pointermove', onPointerMove);
     window.removeEventListener('pointerup', onPointerUp);
@@ -2831,5 +2982,5 @@ export async function createRiverscape(canvas, options = {}) {
     renderer.dispose();
   }
 
-  return { feed, showTime, setFishCount, setClockMode, setBubbles: (k) => bubbles.setIntensity(k), setCreature, setBiome, setFreshStyle, setShoalStyle, setShowcase, setClownLegacy, setRimless, resetView, stopFollow: () => resetView(), fishRange: () => ({ min: fishMin(), max: MAX_FISH, count: fish.length, clock: clockEnabled }), advance, setClockArea, setFullView, setSafeArea, setLight: (m) => daylight.setMode(m), cycleLight: () => daylight.cycle(), lightLabel: () => daylight.label, setSurfaceVisible: (v) => { waterSurface.mesh.visible = !!v; }, dispose, quality, scene, camera, debug: { shrimpApi: shrimp, crabs, pumpGroup, fish, shoalLimits: (z) => ({ ...shoalLimits(z) }), clowns, obstacles, HOST, snails: snails.list, snailArea, bubbles, topOfFrameAt, shrimp: shrimp.list, shrimpArea, daylight, waterSurface, shafts, reef, extraFish, tankBox } };
+  return { feed, showTime, setFishCount, setClockMode, setBubbles: (k) => bubbles.setIntensity(k), setCreature, setBiome, setFreshStyle, setShoalStyle, setShowcase, setClownLegacy, setRimless, resetView, cycleFollow, stopFollow: () => resetView(), fishRange: () => ({ min: fishMin(), max: MAX_FISH, count: fish.length, clock: clockEnabled }), advance, setClockArea, setFullView, setSafeArea, setLight: (m) => daylight.setMode(m), cycleLight: () => daylight.cycle(), lightLabel: () => daylight.label, setSurfaceVisible: (v) => { waterSurface.mesh.visible = !!v; }, dispose, quality, scene, camera, debug: { shrimpApi: shrimp, crabs, pumpGroup, fish, shoalLimits: (z) => ({ ...shoalLimits(z) }), clowns, obstacles, HOST, snails: snails.list, snailArea, bubbles, topOfFrameAt, shrimp: shrimp.list, shrimpArea, daylight, waterSurface, shafts, reef, extraFish, tankBox } };
 }
