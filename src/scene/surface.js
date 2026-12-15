@@ -208,10 +208,11 @@ const BEAM_FRAG = /* glsl */ `
   varying vec2 vUv;
   varying vec3 vWorldPos;
   void main() {
-    if (uTankClip > 0.5 && (vWorldPos.y > ${SURFACE_Y.toFixed(1)} || abs(vWorldPos.x) > 10.72 || vWorldPos.z < -7.02 || vWorldPos.z > 4.02)) discard;
+    // In Rimless 3D mode, beams pour straight down from the overhead LED bar (y <= SURFACE_Y + 2.22) inside the glass box
+    if (uTankClip > 0.5 && (vWorldPos.y > ${(SURFACE_Y + 2.22).toFixed(2)} || abs(vWorldPos.x) > 10.72 || vWorldPos.z < -7.02 || vWorldPos.z > 4.02)) discard;
     float across = clamp(1.0 - abs(vUv.x - 0.5) * 2.0, 0.0, 1.0);
     float profile = pow(across, 2.0);
-    float down = pow(vUv.y, 1.15);                     // uv.y is 1 at the surface, 0 at the far end
+    float down = pow(vUv.y, 1.15);                     // uv.y is 1 at the source, 0 at the far end
     float shimmer = 0.72 + 0.28 * sin(vUv.y * 9.5 - uTime * 0.65 + uSeed) * sin(uTime * 0.27 + uSeed * 2.0 + vUv.x * 3.0);
     float a = profile * down * shimmer * uStrength;
     gl_FragColor = vec4(uColor, a);
@@ -221,9 +222,9 @@ const BEAM_FRAG = /* glsl */ `
 export function createShafts(scene, { lite = false } = {}) {
   const count = lite ? 5 : 9;
   const geometry = new THREE.PlaneGeometry(1, 1);
-  geometry.translate(0, -0.5, 0); // hangs down from its top edge, which is at the surface
+  geometry.translate(0, -0.5, 0); // hangs down from its top edge
   const group = new THREE.Group();
-  group.position.y = SURFACE_Y + 4;   // the beams start above the top of the picture, so none has a visible top end
+  group.position.y = SURFACE_Y + 4;   // normal mode: starts above the top of the picture
   scene.add(group);
   const beams = [];
   for (let i = 0; i < count; i++) {
@@ -237,21 +238,34 @@ export function createShafts(scene, { lite = false } = {}) {
     const pivot = new THREE.Group();
     pivot.add(mesh);
     group.add(pivot);
-    beams.push({ pivot, material, x0: rand(-9, 9), z0: rand(-5, 0.5), drift: rand(0.2, 0.5), phase: rand(0, 6.28), speed: rand(0.04, 0.09), base: rand(0.65, 1) });
+    const ledFrac = count > 1 ? (i / (count - 1)) * 2 - 1 : 0; // -1..+1 evenly along the overhead LED bar
+    beams.push({
+      pivot, material,
+      x0: rand(-9, 9), z0: rand(-5, 0.5),
+      ledX: ledFrac * 6.8, ledZ: -0.9 + rand(-0.45, 0.45), ledTilt: ledFrac * -0.14,
+      drift: rand(0.2, 0.5), phase: rand(0, 6.28), speed: rand(0.04, 0.09), base: rand(0.65, 1),
+    });
   }
   const colour = new THREE.Color(), pale = new THREE.Color('#cfe9f2');
   return {
     beams,
     update(time, s) {
-      // the beams slant the way the key light travels: down and away from it
-      const tilt = Math.atan2(-s.keyPos.x, s.keyPos.y - 1);
+      const rimless = tankClip.value > 0.5;
+      // In Rimless 3D mode, anchor the shafts directly to the underside of the overhead LED bar (SURFACE_Y + 2.22)
+      group.position.y = rimless ? SURFACE_Y + 2.22 : SURFACE_Y + 4;
+      const sunTilt = Math.atan2(-s.keyPos.x, s.keyPos.y - 1);
       colour.copy(pale).lerp(s.keyC, 0.5);
       for (const b of beams) {
-        b.pivot.position.set(b.x0 + Math.sin(time * b.speed + b.phase) * b.drift, 0, b.z0);
-        b.pivot.rotation.z = tilt + 0.02 * Math.sin(time * 0.07 + b.phase);
+        if (rimless) {
+          b.pivot.position.set(b.ledX + Math.sin(time * b.speed + b.phase) * 0.14, 0, b.ledZ);
+          b.pivot.rotation.z = b.ledTilt + 0.015 * Math.sin(time * 0.07 + b.phase);
+        } else {
+          b.pivot.position.set(b.x0 + Math.sin(time * b.speed + b.phase) * b.drift, 0, b.z0);
+          b.pivot.rotation.z = sunTilt + 0.02 * Math.sin(time * 0.07 + b.phase);
+        }
         const u = b.material.uniforms;
         u.uTime.value = time;
-        u.uStrength.value = s.shafts * b.base * 0.21;
+        u.uStrength.value = s.shafts * b.base * (rimless ? 0.16 : 0.21);
         u.uColor.value.copy(colour);
       }
     },
