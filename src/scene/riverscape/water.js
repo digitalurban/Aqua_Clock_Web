@@ -8,6 +8,8 @@ export const waterTime = { value: 0 };
 // PATCH (Aqua Clock): how much of the light's focusing to show, 0 to 1. The page sets it from the time
 // of day. See `focus` in surfaceLightGLSL.
 export const waterCaustic = { value: 0 };
+// When Rimless 3D tank mode is active (1), clip sand, foliage & reef cleanly to the glass box bounds.
+export const tankClip = { value: 0 };
 export const SURFACE_Y = 10;
 export const FLOW_DIRECTION = new THREE.Vector3(1, 0, 0.22).normalize();
 
@@ -114,6 +116,16 @@ export const surfaceLightGLSL = /* glsl */ `
       + 0.024 * sin(t * 0.145 + p.x * 0.23 + p.z * 0.12)
       + 0.012 * sin(t * 0.073 - p.x * 0.16 + p.z * 0.21 + 1.7);
   }
+  float causticWeb(vec2 p, float t) {
+    vec2 a = p + vec2(sin(p.y * 1.35 + t * 0.82), cos(p.x * 1.25 - t * 0.70)) * 0.55;
+    float w1 = abs(sin(a.x * 1.65 + t * 0.62) + cos(a.y * 1.65 - t * 0.54));
+    vec2 b = mat2(0.76, -0.65, 0.65, 0.76) * p * 1.32
+      + vec2(cos(p.y * 1.55 - t * 0.76), sin(p.x * 1.45 + t * 0.58)) * 0.45;
+    float w2 = abs(sin(b.x * 1.75 - t * 0.68) + cos(b.y * 1.75 + t * 0.59));
+    float r1 = pow(clamp(1.0 - w1 * 0.54, 0.0, 1.0), 3.4);
+    float r2 = pow(clamp(1.0 - w2 * 0.54, 0.0, 1.0), 3.8);
+    return max(r1, r2 * 0.85);
+  }
   vec3 waterLight(vec3 p, float t) {
     float depth = clamp(${SURFACE_Y.toFixed(1)} - p.y, 0.5, 10.0);
     float laplacian =
@@ -121,15 +133,21 @@ export const surfaceLightGLSL = /* glsl */ `
       0.0100 * sin(dot(p.xz, vec2(-2.4, 4.2)) - t * 4.1 + 1.3) +
       0.0075 * sin(dot(p.xz, vec2(5.3, -2.6)) - t * 5.2 + 2.9) +
       0.0060 * sin(dot(p.xz, vec2(-4.1, -6.0)) - t * 6.3 + 0.7);
-    // PATCH (Aqua Clock): the focusing term is scaled by uCaustic, which the page sets from the
-    // time of day. At 0 only the extinction remains: the water keeps its colour and loses its
-    // motion, which is how this port first ran. At 1 it is the full soft moving pattern. It is
-    // clamped, so no patch of the sand goes much darker or brighter than its neighbours.
-    float focus = 1.0 + uCaustic * clamp(depth * laplacian * 1.8, -0.4, 0.7);
+    // Crisp refracted caustic web projected from the rippled surface down onto sand, rocks and fish.
+    // Offset slightly with depth to mimic sun slant, and softened near the surface where rays have not focused yet.
+    vec2 causticUV = p.xz * 0.62 + vec2(depth * 0.06, -depth * 0.03);
+    float web = causticWeb(causticUV, t * 0.95);
+    float focusDepth = smoothstep(0.6, 4.2, depth);
+    float focus = 1.0 + uCaustic * (
+      clamp(depth * laplacian * 1.8, -0.35, 0.45) +
+      (web - 0.14) * 0.82 * focusDepth
+    );
     // PATCH (Aqua Clock): bluer water. Habitats' constants (0.020, 0.008, 0.012) let green
     // through furthest, which is why its tank is green. Here blue goes furthest.
     vec3 absorption = exp(-vec3(0.022, 0.0085, 0.0055) * depth);
-    return focus * absorption;
+    // Subtle chromatic dispersion on the brightest caustic peaks (warm-cyan split).
+    vec3 causticTint = vec3(1.0) + uCaustic * web * focusDepth * vec3(0.06, 0.03, -0.02);
+    return focus * absorption * causticTint;
   }
 `;
 
@@ -140,6 +158,7 @@ export function waterLitShader(shader, { perLight = "" } = {}) {
   if (shader.fragmentShader.includes("RE_Direct_Water")) return shader;
   shader.uniforms.waterTime = waterTime;
   shader.uniforms.uCaustic = waterCaustic;
+  shader.uniforms.uTankClip = tankClip;
   // A separate vertex uniform name avoids redeclaring the foliage's current clock.
   shader.uniforms.waterLightTime = waterTime;
   shader.vertexShader = shader.vertexShader
@@ -171,6 +190,7 @@ export function waterLitShader(shader, { perLight = "" } = {}) {
       /* glsl */ `
       #include <common>
       uniform float waterTime;
+      uniform float uTankClip;
       varying vec3 vWaterPosition;
       varying float vWaterDrift;
       vec3 gWaterLight = vec3(1.0);
@@ -194,6 +214,7 @@ export function waterLitShader(shader, { perLight = "" } = {}) {
     .replace(
       "#include <lights_fragment_begin>",
       /* glsl */ `
+      if (uTankClip > 0.5 && (abs(vWaterPosition.x) > 10.76 || vWaterPosition.z < -7.06 || vWaterPosition.z > 4.06)) discard;
       gWaterLight = waterLight(vWaterPosition, waterTime) * vWaterDrift;
       #include <lights_fragment_begin>
     `,

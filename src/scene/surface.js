@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { SURFACE_Y } from './riverscape/water.js';
+import { SURFACE_Y, tankClip } from './riverscape/water.js';
 
 /*
  * What there is to see at the top of the water, and what comes down through it.
@@ -20,11 +20,53 @@ import { SURFACE_Y } from './riverscape/water.js';
 const rand = (a, b) => a + Math.random() * (b - a);
 
 const SURFACE_VERT = /* glsl */ `
+  uniform float uTime;
   varying vec3 vW;
+  varying vec3 vN;
+  varying float vWave;
   #include <fog_pars_vertex>
+
+  // Multi-directional Gerstner-style wave height & analytical partial derivatives
+  // so the underside of the water has real 3D physical curvature and smooth specular reflections.
+  vec3 waveSample(vec2 p, float t) {
+    float h = 0.0;
+    float dx = 0.0;
+    float dz = 0.0;
+
+    // 4 overlapping capillary & return-flow wave trains
+    float p1 = dot(p, vec2(0.55, 0.28)) - t * 1.15;
+    h += sin(p1) * 0.085;
+    dx += cos(p1) * 0.085 * 0.55;
+    dz += cos(p1) * 0.085 * 0.28;
+
+    float p2 = dot(p, vec2(-0.42, 0.68)) - t * 1.45 + 1.3;
+    h += sin(p2) * 0.060;
+    dx += cos(p2) * 0.060 * -0.42;
+    dz += cos(p2) * 0.060 * 0.68;
+
+    float p3 = dot(p, vec2(1.05, -0.78)) - t * 1.95 + 2.7;
+    h += sin(p3) * 0.032;
+    dx += cos(p3) * 0.032 * 1.05;
+    dz += cos(p3) * 0.032 * -0.78;
+
+    float p4 = dot(p, vec2(-0.92, -1.15)) - t * 2.35 + 0.8;
+    h += sin(p4) * 0.022;
+    dx += cos(p4) * 0.022 * -0.92;
+    dz += cos(p4) * 0.022 * -1.15;
+
+    return vec3(h, dx, dz);
+  }
+
   void main() {
-    vec4 world = modelMatrix * vec4(position, 1.0);
+    vec3 pos = position;
+    vec4 worldBase = modelMatrix * vec4(pos, 1.0);
+    vec3 w = waveSample(worldBase.xz, uTime);
+    pos.y += w.x;
+    vec4 world = modelMatrix * vec4(pos, 1.0);
     vW = world.xyz;
+    // Downward-facing normal (surface viewed from underwater)
+    vN = normalize(vec3(w.y, -1.0, w.z));
+    vWave = w.x;
     vec4 mvPosition = viewMatrix * world;
     gl_Position = projectionMatrix * mvPosition;
     #include <fog_vertex>
@@ -34,43 +76,78 @@ const SURFACE_FRAG = /* glsl */ `
   uniform float uTime;
   uniform float uBright;
   uniform float uLite;
+  uniform float uTankClip;
   uniform vec3 uTint;
   uniform vec3 uDeep;
   uniform vec3 uSheen;
   varying vec3 vW;
+  varying vec3 vN;
+  varying float vWave;
   #include <common>
   #include <fog_pars_fragment>
 
-  float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+  // Domain-warped organic multi-octave FBM normals so the water underside looks like
+  // real irregular liquid glass with zero repeating diamond patterns.
+  float hash2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float vnoise(vec2 p) {
     vec2 i = floor(p), f = fract(p);
     f = f * f * (3.0 - 2.0 * f);
-    return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+    return mix(
+      mix(hash2(i), hash2(i + vec2(1.0, 0.0)), f.x),
+      mix(hash2(i + vec2(0.0, 1.0)), hash2(i + vec2(1.0, 1.0)), f.x),
+      f.y
+    );
   }
-  // The surface height: layers of noise drifting at different speeds, so the ripples are irregular.
-  float height(vec2 p, float t) {
-    float h = vnoise(p + vec2(t * 0.04, t * 0.02)) * 0.6;
-    h += vnoise(p * 2.3 - vec2(t * 0.06, -t * 0.03) + 7.3) * 0.4;
-    return h;
+  float fbmWater(vec2 p, float t) {
+    vec2 q = vec2(vnoise(p * 0.55 + vec2(t * 0.14, t * 0.09)), vnoise(p * 0.55 + vec2(-t * 0.11, t * 0.13) + 5.2));
+    vec2 w = p + q * 1.15;
+    float f = 0.54 * vnoise(w * 0.95 + vec2(t * 0.22, -t * 0.14));
+    f += 0.30 * vnoise(w * 2.15 - vec2(t * 0.34, t * 0.26) + 3.1);
+    f += 0.16 * vnoise(w * 4.30 + vec2(-t * 0.48, t * 0.38) + 8.7);
+    return f;
   }
+  vec3 organicNormal(vec2 p, float t) {
+    float e = 0.09;
+    float h = fbmWater(p, t);
+    float hx = fbmWater(p + vec2(e, 0.0), t) - h;
+    float hz = fbmWater(p + vec2(0.0, e), t) - h;
+    return normalize(vec3(-hx * 2.6, -1.0, -hz * 2.6));
+  }
+
   void main() {
+    if (uTankClip > 0.5 && (abs(vW.x) > 10.76 || vW.z < -7.06 || vW.z > 4.06)) discard;
     vec3 rd = normalize(vW - cameraPosition);
-    // Ripples seen from below at a shallow angle are long and low, so the pattern is sampled
-    // much wider across than along.
-    vec2 p = vec2(vW.x * 1.1, vW.z * 0.36);
-    float h = height(p, uTime);
-    // how far up the picture: 0 at the far edge, where the surface meets the back panel, 1 at the top
-    float up = smoothstep(0.19, 0.34, clamp(rd.y, 0.0, 1.0));
-    // a calm, bright, bluish sheet that is brighter toward the top. It is never made darker than
-    // this: no dark patches, which read as dirt and not as water
-    vec3 col = mix(uDeep, uTint, 0.35 + 0.5 * up);
-    // thin bright lines along the contours of the ripples, where they catch the light
-    float f = fract(h * 6.0 + uTime * 0.03);
-    float line = smoothstep(0.055, 0.0, min(f, 1.0 - f));
-    col += uSheen * line * (0.07 + 0.15 * up);
-    col *= mix(0.3, 1.0, uBright);
-    // it is only a thin shimmering band at the top: it fades out well before it reaches the tank
-    float alpha = smoothstep(0.22, 0.31, rd.y);
+    vec3 n = normalize(mix(vN, organicNormal(vW.xz * 0.65, uTime), 0.78));
+    vec3 viewDir = -rd;
+
+    // Underwater Fresnel / Snell's Window:
+    // Directly overhead (steep angle), light transmits through from the overhead LED bar.
+    // At shallower angles, total internal reflection turns the underside into a liquid mirror.
+    float cosTheta = clamp(dot(n, viewDir), 0.0, 1.0);
+    float fresnel = pow(1.0 - cosTheta, 2.8);
+    float snell = smoothstep(0.16, 0.55, cosTheta);
+
+    // Overhead aquarium LED light-bar reflection along the center of the tank
+    float ledBand = exp(-pow(vW.z * 0.28 + n.z * 2.2, 2.0)) * exp(-pow(vW.x * 0.095, 2.0));
+    vec3 lightDir = normalize(vec3(0.18, -0.92, 0.25));
+    vec3 halfVec = normalize(lightDir + viewDir);
+    float spec = pow(max(dot(n, halfVec), 0.0), 42.0);
+    float broadSpec = pow(max(dot(n, halfVec), 0.0), 8.0);
+
+    // Deep liquid mirror color transitioning into luminous cyan Snell's window
+    vec3 mirrorCol = mix(uDeep * 0.85, uTint, 0.35 + 0.45 * fresnel);
+    vec3 skyCol = mix(uTint * 1.18, uSheen * 1.15, 0.35 + 0.45 * ledBand);
+    vec3 col = mix(mirrorCol, skyCol, snell * 0.65);
+
+    // Crisp liquid specular glints + gentle wave-crest highlights
+    col += uSheen * (spec * 0.85 + broadSpec * 0.22 + ledBand * 0.26 * snell);
+    col *= mix(0.28, 1.02, uBright);
+
+    // Smooth fade into the back fog in full-bleed mode; crisp right to the glass walls in Rimless 3D mode
+    float distFade = uTankClip > 0.5 ? 1.0 : (1.0 - smoothstep(14.0, 28.0, length(vW.xz - vec2(0.0, 2.0))));
+    float angleFade = uTankClip > 0.5 ? smoothstep(0.02, 0.14, abs(rd.y)) : smoothstep(0.11, 0.22, rd.y);
+    float alpha = clamp(angleFade * (0.62 + 0.32 * fresnel + spec * 0.25) * (0.45 + 0.55 * distFade), 0.0, 0.94);
+
     gl_FragColor = vec4(col, alpha);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -78,17 +155,22 @@ const SURFACE_FRAG = /* glsl */ `
   }`;
 
 export function createSurface(scene, { lite = false } = {}) {
-  const geometry = new THREE.PlaneGeometry(70, 30);
+  const segX = lite ? 48 : 88;
+  const segZ = lite ? 24 : 44;
+  const geometry = new THREE.PlaneGeometry(34, 18, segX, segZ);
   geometry.rotateX(Math.PI / 2); // lies flat, facing down into the water
   const uniforms = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
-    uTime: { value: 0 }, uBright: { value: 1 }, uLite: { value: lite ? 1 : 0 },
+    uTime: { value: 0 }, uBright: { value: 1 }, uLite: { value: lite ? 1 : 0 }, uTankClip: tankClip,
     uTint: { value: new THREE.Color('#9fc8dc') }, uDeep: { value: new THREE.Color('#2a6688') },
     uSheen: { value: new THREE.Color('#ffffff') }, uPlant: { value: new THREE.Color('#2f6b3a') },
   }]);
-  const material = new THREE.ShaderMaterial({ uniforms, fog: true, vertexShader: SURFACE_VERT, fragmentShader: SURFACE_FRAG, transparent: true, depthWrite: false });
+  const material = new THREE.ShaderMaterial({
+    uniforms, fog: true, vertexShader: SURFACE_VERT, fragmentShader: SURFACE_FRAG,
+    transparent: true, depthWrite: false, side: THREE.DoubleSide,
+  });
   const mesh = new THREE.Mesh(geometry, material);
-  // from the back panel to just short of the camera, so the band reaches the top of any picture
-  mesh.position.set(0, SURFACE_Y, 6);
+  // sits cleanly at SURFACE_Y, spanning the 3D tank ceiling
+  mesh.position.set(0, SURFACE_Y, -0.8);
   scene.add(mesh);
   const tint = new THREE.Color(), cyan = new THREE.Color('#8fd0ee');
   return {
@@ -117,16 +199,16 @@ const BEAM_FRAG = /* glsl */ `
   varying vec2 vUv;
   void main() {
     float across = clamp(1.0 - abs(vUv.x - 0.5) * 2.0, 0.0, 1.0);
-    float profile = pow(across, 2.2);
-    float down = pow(vUv.y, 1.3);                     // uv.y is 1 at the surface, 0 at the far end
-    float shimmer = 0.78 + 0.22 * sin(vUv.y * 11.0 - uTime * 0.5 + uSeed) * sin(uTime * 0.23 + uSeed * 2.0);
+    float profile = pow(across, 2.0);
+    float down = pow(vUv.y, 1.15);                     // uv.y is 1 at the surface, 0 at the far end
+    float shimmer = 0.72 + 0.28 * sin(vUv.y * 9.5 - uTime * 0.65 + uSeed) * sin(uTime * 0.27 + uSeed * 2.0 + vUv.x * 3.0);
     float a = profile * down * shimmer * uStrength;
     gl_FragColor = vec4(uColor, a);
     #include <colorspace_fragment>
   }`;
 
 export function createShafts(scene, { lite = false } = {}) {
-  const count = lite ? 4 : 7;
+  const count = lite ? 5 : 9;
   const geometry = new THREE.PlaneGeometry(1, 1);
   geometry.translate(0, -0.5, 0); // hangs down from its top edge, which is at the surface
   const group = new THREE.Group();
@@ -140,11 +222,11 @@ export function createShafts(scene, { lite = false } = {}) {
       transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
     });
     const mesh = new THREE.Mesh(geometry, material);
-    mesh.scale.set(rand(1.1, 2.6), rand(12.4, 13.6), 1);
+    mesh.scale.set(rand(1.35, 3.1), rand(12.8, 14.2), 1);
     const pivot = new THREE.Group();
     pivot.add(mesh);
     group.add(pivot);
-    beams.push({ pivot, material, x0: rand(-9, 9), z0: rand(-5, 0.5), drift: rand(0.2, 0.5), phase: rand(0, 6.28), speed: rand(0.04, 0.09), base: rand(0.6, 1) });
+    beams.push({ pivot, material, x0: rand(-9, 9), z0: rand(-5, 0.5), drift: rand(0.2, 0.5), phase: rand(0, 6.28), speed: rand(0.04, 0.09), base: rand(0.65, 1) });
   }
   const colour = new THREE.Color(), pale = new THREE.Color('#cfe9f2');
   return {
@@ -158,7 +240,7 @@ export function createShafts(scene, { lite = false } = {}) {
         b.pivot.rotation.z = tilt + 0.02 * Math.sin(time * 0.07 + b.phase);
         const u = b.material.uniforms;
         u.uTime.value = time;
-        u.uStrength.value = s.shafts * b.base * 0.16;
+        u.uStrength.value = s.shafts * b.base * 0.21;
         u.uColor.value.copy(colour);
       }
     },

@@ -1,13 +1,23 @@
-# Aqua Clock Web
+# Aqua Clock Vr2
 
-**Where the fish tell the time.** A planted freshwater tank that runs in your browser.
-Eighty-four neon tetras drift, feed and shy from your cursor, then, every minute, gather
-to tell the time. 
+**Where the fish tell the time — now in full 360° 3D.** A living freshwater planted tank and saltwater coral reef that runs in your browser, and on iPhone, iPad, and Mac. Every minute, the living shoal gathers into seven-segment 3D digits to spell out the time.
 
-### ▶ [View it via: digitalurban.org/Aqua_Clock_Web](https://digitalurban.org/Aqua_Clock_Web/)
+- **[App Page & Showcase Film](https://digitalurban.org/Aqua_Clock_Web/app/)**: features, screenshots, and App Store link.
+- **[Live 3D Web Demo](https://digitalurban.org/Aqua_Clock_Web/)**: runs straight in the browser, nothing to install.
 
+## Showcase film
 
-![The tank by day: the shoal spelling 12:34](docs/images/desktop-clean.jpg)
+![Aqua Clock Vr2 showcase](media/showcase-poster.jpg)
+
+**[Watch the showcase film](media/showcase.mp4)** (52s, 1080p, with sound). Rendered straight from the live 3D engine: an early 360° orbit around the Rimless glass aquarium, the living shoal assembling into 12:00, a Tap-to-Follow close-up tracking a Red Claw Crab and Ghost Shrimp, the Saltwater Coral Reef with Clownfish, Blue Tang, Yellow Tang and Flame Angel, and a dusk-to-actinic-moonlight night finale. The App Store page is at [app/](app/).
+
+## What’s new in Vr2
+
+- **Rimless 3D Glass Tank & Full 360° Orbit:** Low-iron rimless aquarium with suspended overhead LED bar, sculpted sand cross-section walls, full 360° drag orbit, pinch/scroll zoom, and one-tap Front Clock View.
+- **Two Complete 3D Biomes:** Switch seamlessly between a lush **Freshwater Planted Tank** (Silver Altum Angelfish, Royal Turquoise Discus, Sunset Gold Koi Angelfish, or None — plus Neon, Cardinal, or Ember Tetras) and a **Saltwater Coral Reef** (Clownfish pair & Bubble-Tip Anemone, Regal Blue Tang, Yellow Tang, Flame Reef Angelfish — plus Lyretail Anthias, Yellowtail Damselfish, or Royal Grammas).
+- **Tap to Follow:** Click or tap any Red Claw Crab, Ghost Shrimp, Snail, Clownfish, showcase fish, or shoal fish to smoothly glide in and follow it around the tank.
+- **Calm Bubble Acoustics:** Pure Minnaert rising air-stone bubble droplets synthesized in real time — zero white noise, zero hiss.
+- **Clownfish Legacy Edition:** Toggle the original Clownfish pair on or off in any biome, or hide all showcase fish.
 
 ## The story
 

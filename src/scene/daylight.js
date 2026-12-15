@@ -57,6 +57,13 @@ export function createDaylight({ scene, renderer, hemi, key, fill, back, backboa
 
   let mode = 'auto', fixedHour = 12;   // the default follows the device's clock
   let hour = localHour(), applied = -99;
+  let biome = 'freshwater', rimless = false;
+  const reefFog = new THREE.Color('#0a4a7a'), reefBoard = new THREE.Color('#105e9a');
+  const actinicFog = new THREE.Color('#071d4f'), actinicBoard = new THREE.Color('#0b2a6e');
+  const actinicKey = new THREE.Color('#5a8cff');
+  const rimDayBg = new THREE.Color('#194662'), rimSaltDayBg = new THREE.Color('#104c7c');
+  const rimNightBg = new THREE.Color('#0c2238'), rimSaltNightBg = new THREE.Color('#081e46');
+  const tmpC = new THREE.Color();
 
   function blend(h) {
     let i = 0;
@@ -76,16 +83,38 @@ export function createDaylight({ scene, renderer, hemi, key, fill, back, backboa
   }
   function apply() {
     const s = state;
-    key.color.copy(s.keyC); key.intensity = s.keyI; key.position.copy(s.keyPos);
-    hemi.color.copy(s.hemiSky); hemi.groundColor.copy(s.hemiGround); hemi.intensity = s.hemiI;
+    const salt = biome === 'saltwater';
+    const nightW = 1 - Math.min(1, Math.max(0, (s.keyI - 1.9) / (4.5 - 1.9)));
+    key.color.copy(s.keyC);
+    if (salt) key.color.lerp(actinicKey, 0.14 + nightW * 0.52);
+    key.intensity = s.keyI * (salt ? 1.06 : 1.0);
+    key.position.copy(s.keyPos);
+    hemi.color.copy(s.hemiSky);
+    if (salt) hemi.color.lerp(actinicKey, 0.18 + nightW * 0.35);
+    hemi.groundColor.copy(s.hemiGround); hemi.intensity = s.hemiI;
     fill.color.copy(s.fillC); fill.intensity = s.fillI;
     back.color.copy(s.backC); back.intensity = s.backI;
-    scene.fog.color.copy(s.fog); scene.fog.density = s.density;
-    if (scene.background && scene.background.isColor) scene.background.copy(s.fog).multiplyScalar(0.45);
+    scene.fog.color.copy(s.fog);
+    if (salt) {
+      tmpC.copy(reefFog).lerp(actinicFog, nightW);
+      scene.fog.color.lerp(tmpC, 0.72);
+    }
+    scene.fog.density = s.density * (rimless ? 0.55 : salt ? 0.88 : 1.0);
+    if (scene.background && scene.background.isColor) {
+      if (rimless) {
+        scene.background.copy(salt ? rimSaltDayBg : rimDayBg).lerp(salt ? rimSaltNightBg : rimNightBg, nightW);
+      } else {
+        scene.background.copy(scene.fog.color).multiplyScalar(0.45);
+      }
+    }
     backboard.material.color.copy(s.board);
+    if (salt) {
+      tmpC.copy(reefBoard).lerp(actinicBoard, nightW);
+      backboard.material.color.lerp(tmpC, 0.78);
+    }
     renderer.toneMappingExposure = s.exposure;
     if ('environmentIntensity' in scene) scene.environmentIntensity = s.env;
-    waterCaustic.value = s.caustic * (lite ? 0.8 : 1);
+    waterCaustic.value = s.caustic * (lite ? 0.85 : salt ? 1.18 : 1);
   }
   const targetHour = () => (mode === 'auto' ? localHour() : mode === 'time' ? fixedHour : PRESET_HOUR[mode]);
 
@@ -120,8 +149,19 @@ export function createDaylight({ scene, renderer, hemi, key, fill, back, backboa
   }
   update(0);
 
+  function setBiome(b) {
+    biome = b === 'saltwater' ? 'saltwater' : 'freshwater';
+    applied = -99;
+    update(0);
+  }
+  function setRimless(on) {
+    rimless = !!on;
+    applied = -99;
+    update(0);
+  }
+
   return {
-    update, setMode, cycle,
+    update, setMode, cycle, setBiome, setRimless,
     get label() { return label(); },
     get mode() { return mode; },
     get hour() { return hour; },

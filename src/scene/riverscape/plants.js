@@ -126,8 +126,8 @@ function fallenLeaf(batch, x, z, length, heading) {
 
 // The two grass beds, as volumes the fish can swim into.
 export const THICKETS = [
-  { minX: -9.2, maxX: -3.2, minZ: -5.7, maxZ: -2, minY: 1.2, maxY: 6.5 },
-  { minX: 4.4, maxX: 9.0, minZ: -5.7, maxZ: -2, minY: 1.2, maxY: 6.5 },
+  { minX: -9.6, maxX: -4.2, minZ: -5.7, maxZ: -2, minY: 1.2, maxY: 6.5 },
+  { minX: 4.5, maxX: 9.8, minZ: -5.7, maxZ: -2, minY: 1.2, maxY: 6.5 },
 ];
 // Where the rivergrass is planted. It spreads by runners, so a bed is dense clumps with
 // thinner grass between them, not an even fill. The two side beds are tallest at the ends
@@ -135,14 +135,13 @@ export const THICKETS = [
 // main stone and the foot of the wood on the right. A short stand in the shade at the back
 // of the middle carries the planting down under the open water without closing it.
 const BEDS = [
-  // PATCH (Aqua Clock): a different planting plan. The right bed is the heavier here,
-  // answering our upright driftwood, and the middle-back is thinned and kept low so there
-  // is open water behind the clock.
-  { minX: -9.6, maxX: -3.4, minZ: -5.7, maxZ: -2.0, clumps: 6 },
-  { minX: 3.4, maxX: 10.4, minZ: -5.7, maxZ: -2.2, clumps: 10 },
-  { minX: -2.8, maxX: 3.8, minZ: -5.8, maxZ: -3.6, clumps: 3, height: 0.6 },
+  // PATCH (Aqua Clock): U-shaped valley framing — side beds stay clear of the outer clock
+  // digits while the middle-back stays low so all four digits read against clean open water.
+  { minX: -10.2, maxX: -4.5, minZ: -5.7, maxZ: -2.0, clumps: 7 },
+  { minX: 4.5, maxX: 10.6, minZ: -5.7, maxZ: -2.2, clumps: 9 },
+  { minX: -3.4, maxX: 3.6, minZ: -5.8, maxZ: -3.8, clumps: 3, height: 0.44 },
 ];
-const grassHeight = (x) => 5.4 + 4.0 * smoothstep(2.0, 7.5, Math.abs(x));
+const grassHeight = (x) => 4.8 + 4.4 * smoothstep(3.6, 8.2, Math.abs(x));
 
 export function createPlants(scene, {
   backgroundDensity = 0.7, backgroundRows = 20, backgroundCols = 2, animatedShadows = true,
@@ -200,7 +199,7 @@ export function createPlants(scene, {
   // A back row against the glass, shorter in the shade of the beds, and absent from the
   // middle where the channel runs back into open water.
   for (let i = 0; i < 10; i++) {
-    const x = range(3.4, 9.8) * (i % 2 ? 1 : -1);
+    const x = range(4.6, 10.2) * (i % 2 ? 1 : -1);
     ribbonRosette(batch, x, range(-5.9, -4.8), grassHeight(x) * range(0.6, 0.85), 10, background);
   }
   stats.backgroundVertices = batch.positions.length / 3;

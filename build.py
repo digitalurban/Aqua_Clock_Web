@@ -46,7 +46,7 @@ _bub = re.sub(r'^import .*\n', '', _bub, flags=re.M)
 _bub = _bub.replace('export function createBubbles', 'function createBubbles')
 bundle.append('const createBubbles = (function () {\n' + _bub + '\nreturn createBubbles;\n})();')
 bundle.append('const { createEnvironment, createParticles, createPlants, groundHeight,\n'
-              '        SURFACE_Y, waterLitShader, waterTime, waterCaustic, setLOD } = __ns;')
+              '        SURFACE_Y, waterLitShader, waterTime, waterCaustic, tankClip, setLOD } = __ns;')
 # snails.js has its own top-level names too, and needs waterLitShader, so it goes in an IIFE
 # after the line above
 _sn = open('src/scene/snails.js').read()
@@ -71,9 +71,12 @@ def wrap_module(path, names):
     return 'const { ' + ', '.join(names) + ' } = (function () {\n' + src + '\nreturn { ' + ', '.join(names) + ' };\n})();'
 bundle.append(wrap_module('src/scene/daylight.js', ['createDaylight']))
 bundle.append(wrap_module('src/scene/surface.js', ['createSurface', 'createShafts']))
+bundle.append(wrap_module('src/scene/reef.js', ['createReef']))
+bundle.append(wrap_module('src/scene/fish-extra.js', ['createExtraFish']))
+bundle.append(wrap_module('src/scene/tankbox.js', ['createTankBox']))
 
 scene = open('src/scene/riverscape.js').read()
-scene = re.sub(r"import \{[^}]*\} from '\./(riverscape/[a-z]+|textures|bubbles|snails|shrimp|crab|daylight|surface)\.js';\n", '', scene)
+scene = re.sub(r"import \{[^}]*\} from '\./(riverscape/[a-z]+|textures|bubbles|snails|shrimp|crab|daylight|surface|reef|fish-extra|tankbox)\.js';\n", '', scene)
 scene = scene.replace('export function setFishDetail', 'function setFishDetail')
 scene = scene.replace("import * as THREE from 'three';", '')
 scene = scene.replace('export async function createRiverscape', 'async function createRiverscape')

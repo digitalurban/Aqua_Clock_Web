@@ -77,11 +77,16 @@ export function rockCenterY(rock) {
     Math.abs(rock.lean) * rock.rx * 0.55
   );
 }
-// PATCH (Aqua Clock): no driftwood. Habitats' trunk is a diagonal across the middle of the
-// tank, where this project's clock sits, and our own attempts at wood did not look right, so
-// the tank is stones and planting instead. The list is kept, empty, so the code that builds
-// wood still runs; a branch added here would be built exactly as before.
-const BRANCHES = [];
+// Peripheral spiderwood framing on the far left and right banks, well clear of the central
+// clock zone (|x| > 3.7) so digits remain unobstructed while adding organic 3D silhouettes.
+const BRANCHES = [
+  // Left bank: arching spiderwood root & slender offshoot behind the left stones
+  { p: [[-7.2, -0.35, -1.6], [-5.9, 1.35, -1.3], [-4.8, 2.55, -1.85], [-4.1, 3.45, -2.4]], r: 0.24, t: 0.045 },
+  { p: [[-5.75, 1.5, -1.35], [-5.0, 2.25, -0.85], [-4.35, 2.75, -0.65]], r: 0.11, t: 0.025 },
+  // Right bank: arching spiderwood root & fine secondary limb behind the right stones
+  { p: [[7.3, -0.35, -1.7], [5.95, 1.55, -1.4], [4.9, 2.95, -1.95], [4.15, 3.9, -2.55]], r: 0.26, t: 0.048 },
+  { p: [[5.75, 1.8, -1.45], [5.0, 2.55, -0.95], [4.35, 3.1, -0.8]], r: 0.12, t: 0.026 },
+];
 
 function mossCoverage(p, n, shelter, bias = 0) {
   let colony = 0;
@@ -552,8 +557,7 @@ export async function createEnvironment(scene) {
   rockMaterial.normalScale.set(0.85, 0.85);
   woodMaterial.roughness = 0.86;
   // PATCH (Aqua Clock): softer bark relief, for weathered driftwood rather than raw bark
-  woodMaterial.normalScale.set(0.3, 0.3);
-  woodMaterial.normalScale.set(0.8, 0.8);
+  woodMaterial.normalScale.set(0.38, 0.38);
   sandMaterial.normalScale.set(0.32, 0.32);
 
   const rocks = ROCKS;
@@ -727,12 +731,14 @@ export async function createEnvironment(scene) {
   scene.add(grit);
 
   const woodSamples = [];
+  const woodMeshes = [];
   BRANCHES.forEach((branch, i) => {
     const points = branch.p.map((p) => vec(...p));
     const geometry = branchGeometry(points, branch.r, branch.t, i * 5.7);
     const mesh = new THREE.Mesh(geometry, woodMaterial);
     mesh.castShadow = mesh.receiveShadow = true;
     scene.add(mesh);
+    woodMeshes.push(mesh);
     // Splits and channels in the bark hold moss; the bark tint records them.
     const tints = geometry.attributes.color;
     woodSamples.push(
@@ -762,7 +768,7 @@ export async function createEnvironment(scene) {
     { samples: rockSamples, count: lodCount(800, LOD.fronds, 80), scale: 0.5 },
     { samples: sandSamples, count: lodCount(80, LOD.fronds, 16), scale: 0.6 },
   ]);
-  return { obstacles, landmarks };
+  return { obstacles, landmarks, sandMaterial, rockMaterial, woodMeshes };
 }
 
 // Suspended matter that reveals the water: flecks of detritus carried by the current, and

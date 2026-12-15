@@ -274,49 +274,143 @@
         color: #dcece4; font-size: 13px; letter-spacing: 0.04em; opacity: 0; pointer-events: none; transition: opacity 0.4s ease;
       }
       .lightlabel.show { opacity: 1; }
+      /* floating pill while following a tank occupant (crab, shrimp, snail, or fish) */
+      .followpill {
+        position: fixed; left: 50%; z-index: 8; transform: translateX(-50%);
+        top: calc(20px + env(safe-area-inset-top, 0px));
+        display: inline-flex; align-items: center; gap: 8px;
+        padding: 6px 8px 6px 14px; border-radius: 999px;
+        background: rgba(8, 24, 34, 0.72); backdrop-filter: blur(18px) saturate(160%); -webkit-backdrop-filter: blur(18px) saturate(160%);
+        border: 1px solid rgba(154, 224, 246, 0.30);
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.38);
+        color: #eef8fc; font-size: 13px; letter-spacing: 0.01em;
+      }
+      .followpill[hidden] { display: none; }
+      .followpill .fdot { width: 7px; height: 7px; border-radius: 50%; background: #62dcfa; box-shadow: 0 0 8px #62dcfa; flex: none; }
+      .followpill button {
+        width: 24px; height: 24px; border-radius: 50%; border: 0;
+        background: rgba(255, 255, 255, 0.14); color: #eef8fc;
+        font-size: 16px; line-height: 1; cursor: pointer; display: grid; place-items: center; padding: 0;
+        transition: background 0.16s;
+      }
+      .followpill button:hover { background: rgba(255, 255, 255, 0.26); }
       /* ---- settings: a gear beside the sun, in the top bar, and in the button row on touch screens ---- */
       .navright { display: flex; gap: 8px; align-items: center; }
       .gearbtn { width: 38px; height: 38px; padding: 0; display: inline-grid; place-items: center; }
       .gearbtn svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
       @media (pointer: coarse), (max-width: 760px), (max-height: 500px) { #settings-top { display: none; } }
       .settings {
-        position: fixed; z-index: 30; right: max(24px, env(safe-area-inset-right, 0px)); top: calc(66px + env(safe-area-inset-top, 0px));   /* above the page layer (10), below the loading veil (40) */
-        width: min(340px, calc(100vw - 32px)); max-height: calc(100vh - 100px); overflow: auto; overscroll-behavior: contain;
-        padding: 16px 20px 14px; border-radius: 20px; color: var(--ink); font-size: 13.5px;
-        background: rgba(6, 20, 30, 0.84); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
-        border: 1px solid rgba(160, 200, 220, 0.18); box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+        position: fixed; z-index: 30;
+        right: max(18px, env(safe-area-inset-right, 0px));
+        top: max(18px, env(safe-area-inset-top, 0px));
+        width: min(356px, calc(100vw - 28px));
+        max-height: calc(100dvh - 36px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+        overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+        padding: 16px 16px 14px; border-radius: 24px; color: #eef7fb; font-size: 13.5px;
+        background: linear-gradient(160deg, rgba(13, 33, 48, 0.78) 0%, rgba(6, 18, 28, 0.86) 100%);
+        backdrop-filter: blur(28px) saturate(170%); -webkit-backdrop-filter: blur(28px) saturate(170%);
+        border: 1px solid rgba(176, 228, 248, 0.22);
+        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+        animation: sheetIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      @keyframes sheetIn {
+        from { opacity: 0; transform: translateY(10px) scale(0.98); }
+        to { opacity: 1; transform: translateY(0) scale(1); }
       }
       .settings[hidden] { display: none; }
-      @media (pointer: coarse), (max-width: 760px) {
-        .settings { left: 12px; right: 12px; width: auto; top: auto; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); max-height: 78vh; }
+      @media (max-width: 520px) {
+        .settings {
+          left: 50%; right: auto; top: auto;
+          bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+          transform: translateX(-50%);
+          width: min(360px, calc(100vw - 24px));
+          max-height: 76dvh;
+          animation: sheetInMobile 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        @keyframes sheetInMobile {
+          from { opacity: 0; transform: translate(-50%, 16px) scale(0.98); }
+          to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+        }
       }
-      .set-title { display: flex; justify-content: space-between; align-items: center; font-size: 15px; margin-bottom: 4px; }
-      .set-title button { width: 34px; height: 34px; border-radius: 50%; border: 0; background: transparent; color: var(--ink); font-size: 22px; line-height: 1; cursor: pointer; }
-      .set-title button:hover { background: rgba(255, 255, 255, 0.1); }
-      .set-group { margin: 12px 0 2px; font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
-      .set-row { margin: 8px 0; }
-      .set-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; }
-      .set-head b { font-weight: 500; color: var(--accent); }
-      .set-hint { color: var(--muted); font-size: 12px; margin-top: 3px; line-height: 1.4; }
-      .settings input[type='range'] { width: 100%; height: 28px; accent-color: var(--accent); margin: 0; }
-      .chips { display: flex; gap: 6px; margin: 6px 0 2px; }
+      .set-title {
+        display: flex; justify-content: space-between; align-items: center;
+        padding: 2px 4px 10px; font-size: 16px; font-weight: 600; letter-spacing: -0.02em;
+      }
+      .set-title button {
+        width: 30px; height: 30px; border-radius: 50%; border: 0;
+        background: rgba(255, 255, 255, 0.10); color: #eef7fb;
+        font-size: 19px; line-height: 1; cursor: pointer; display: grid; place-items: center;
+        transition: background 0.18s, transform 0.15s;
+      }
+      .set-title button:hover { background: rgba(255, 255, 255, 0.18); transform: scale(1.05); }
+      .set-card {
+        background: rgba(255, 255, 255, 0.055);
+        border: 1px solid rgba(186, 230, 248, 0.10);
+        border-radius: 16px; padding: 11px 12px; margin-bottom: 10px;
+      }
+      .set-group {
+        margin: 0 0 8px; font-size: 10.5px; font-weight: 600;
+        letter-spacing: 0.10em; text-transform: uppercase; color: rgba(154, 214, 236, 0.78);
+      }
+      .set-row { margin: 8px 0 0; }
+      .set-row:first-of-type { margin-top: 0; }
+      .set-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 5px; font-size: 13px; }
+      .set-head b { font-weight: 600; color: #7be0f6; font-variant-numeric: tabular-nums; }
+      .set-hint { color: rgba(212, 232, 242, 0.56); font-size: 11.5px; margin-top: 5px; line-height: 1.38; }
+      .settings input[type='range'] {
+        -webkit-appearance: none; appearance: none; width: 100%; height: 24px;
+        background: transparent; margin: 0; cursor: pointer;
+      }
+      .settings input[type='range']::-webkit-slider-runnable-track {
+        height: 5px; border-radius: 999px; background: rgba(255, 255, 255, 0.16);
+      }
+      .settings input[type='range']::-webkit-slider-thumb {
+        -webkit-appearance: none; appearance: none; width: 18px; height: 18px; border-radius: 50%;
+        background: #ffffff; border: 2px solid #5bd2ee; margin-top: -6.5px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+      }
+      .chips { display: flex; gap: 6px; margin: 4px 0 0; }
       .chip { flex: 1; position: relative; cursor: pointer; }
       .chip input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-      .chip span { display: block; text-align: center; padding: 8px 0; border-radius: 999px; background: rgba(255, 255, 255, 0.09); }
-      .chip input:checked + span { background: var(--accent); color: #04141c; font-weight: 500; }
+      .chip span {
+        display: block; text-align: center; padding: 7px 0; border-radius: 11px; font-size: 12.5px;
+        background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.06);
+        transition: background 0.18s, color 0.18s, border-color 0.18s;
+      }
+      .chip input:checked + span {
+        background: linear-gradient(135deg, #6ad8f2, #38b4dc); color: #031722; font-weight: 600;
+        border-color: rgba(255, 255, 255, 0.25); box-shadow: 0 4px 14px rgba(56, 180, 220, 0.30);
+      }
       .chip input:focus-visible + span { outline: 2px solid #fff; outline-offset: 2px; }
-      .toggle { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; cursor: pointer; position: relative; }
+      .toggle { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; cursor: pointer; position: relative; font-size: 13.5px; }
+      .toggle + .toggle { border-top: 1px solid rgba(255, 255, 255, 0.07); margin-top: 2px; padding-top: 9px; }
       .toggle input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-      .toggle i { width: 40px; height: 24px; border-radius: 999px; background: rgba(255, 255, 255, 0.18); position: relative; transition: background 0.2s; flex: none; }
-      .toggle i::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform 0.2s; }
-      .toggle input:checked + i { background: var(--accent); }
-      .toggle input:checked + i::after { transform: translateX(16px); }
+      .toggle i { width: 42px; height: 25px; border-radius: 999px; background: rgba(255, 255, 255, 0.18); position: relative; transition: background 0.22s; flex: none; }
+      .toggle i::after { content: ''; position: absolute; top: 3px; left: 3px; width: 19px; height: 19px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,0.35); transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1); }
+      .toggle input:checked + i { background: linear-gradient(135deg, #62d4ef, #32b0d8); }
+      .toggle input:checked + i::after { transform: translateX(17px); }
       .toggle input:focus-visible + i { outline: 2px solid #fff; outline-offset: 2px; }
-      .seg { display: flex; gap: 4px; padding: 3px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); }
-      .seg button { flex: 1; border: 0; border-radius: 999px; padding: 8px 0; background: transparent; color: var(--ink); font: inherit; cursor: pointer; }
-      .seg button[aria-pressed='true'] { background: var(--accent); color: #04141c; font-weight: 500; }
-      .set-reset { margin-top: 10px; width: 100%; padding: 9px 0; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--muted); font: inherit; cursor: pointer; }
-      .set-reset:hover { color: var(--ink); border-color: rgba(110, 199, 222, 0.4); }
+      .seg {
+        display: flex; gap: 3px; padding: 3px; border-radius: 12px;
+        background: rgba(0, 0, 0, 0.28); border: 1px solid rgba(255, 255, 255, 0.07);
+      }
+      .seg button {
+        flex: 1; border: 0; border-radius: 9px; padding: 7px 6px; background: transparent;
+        color: rgba(226, 242, 248, 0.78); font: inherit; font-size: 12.5px; cursor: pointer;
+        transition: background 0.18s, color 0.18s, box-shadow 0.18s;
+      }
+      .seg button[aria-pressed='true'] {
+        background: linear-gradient(135deg, #6ad8f2, #38b4dc); color: #031722; font-weight: 600;
+        box-shadow: 0 3px 12px rgba(56, 180, 220, 0.32);
+      }
+      .set-sublabel { font-size: 11.5px; color: rgba(212, 232, 242, 0.68); margin: 9px 0 4px; }
+      .set-reset {
+        margin-top: 2px; width: 100%; padding: 9px 0; border-radius: 12px;
+        border: 1px solid rgba(255, 255, 255, 0.12); background: rgba(255, 255, 255, 0.04);
+        color: rgba(212, 232, 242, 0.72); font: inherit; font-size: 12.5px; cursor: pointer;
+        transition: background 0.18s, color 0.18s;
+      }
+      .set-reset:hover { color: #fff; background: rgba(255, 255, 255, 0.10); }
       /* clock mode off: just an aquarium, so nothing about the time */
       body.noclock #showtime, body.noclock #fu-time, body.noclock .clockonly { display: none !important; }
       /* ---- inside the iPhone, iPad and Mac app: the tank and nothing else, and a way to the original 2D tank ---- */
@@ -352,58 +446,102 @@
     <div class="scrim"></div>
     <div class="fullui" id="fullui">
       <button type="button" id="fu-time" aria-label="Show the time"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></button>
+      <button type="button" id="fu-reset" aria-label="Front clock view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4"/><circle cx="12" cy="12" r="2.2"/></svg></button>
       <button type="button" id="fu-feed" aria-label="Feed the fish"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="9" r="2"/><circle cx="15.5" cy="7.5" r="1.6"/><circle cx="12" cy="14" r="2.2"/><circle cx="17.5" cy="16" r="1.5"/><circle cx="6.5" cy="17" r="1.4"/></svg></button>
       <button type="button" id="fu-light" aria-label="Change the light"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"/></svg></button>
+      <button type="button" id="fu-sound" aria-label="Toggle aquarium sound" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path class="snd-on" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" style="display:none"/><path class="snd-off" d="m22 9-6 6M16 9l6 6"/></svg></button>
       <button type="button" id="fu-settings" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
       <button type="button" id="fu-exit" aria-label="Exit full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></button>
     </div>
     <div class="lightlabel" id="lightlabel" role="status" aria-live="polite"></div>
+    <div class="followpill" id="followpill" hidden><span class="fdot" aria-hidden="true"></span><span id="follow-name">Following</span><button type="button" id="follow-exit" aria-label="Stop following">&times;</button></div>
     <div class="settings" id="settings" role="dialog" aria-label="Settings" hidden>
-      <div class="set-title"><b>Settings</b><button type="button" id="set-close" aria-label="Close settings">&times;</button></div>
+      <div class="set-title"><b>Aquarium</b><button type="button" id="set-close" aria-label="Close settings">&times;</button></div>
 
-      <div class="set-group">The tank</div>
-      <div class="set-row">
-        <div class="set-head"><label for="set-fish">Fish</label><b id="set-fish-val">84</b></div>
-        <input type="range" id="set-fish" min="78" max="240" step="1" value="84" />
-        <div class="set-hint" id="set-fish-hint"></div>
-      </div>
-      <div class="set-row">
-        <div class="set-head"><label for="set-bubbles">Bubbles</label><b id="set-bubbles-val">Normal</b></div>
-        <input type="range" id="set-bubbles" min="0" max="2.5" step="0.05" value="1" />
-      </div>
-      <div class="set-group">Creatures</div>
-      <div class="chips">
-        <label class="chip"><input type="checkbox" id="set-shrimp" /><span>Shrimp</span></label>
-        <label class="chip"><input type="checkbox" id="set-crabs" /><span>Crabs</span></label>
-        <label class="chip"><input type="checkbox" id="set-snails" /><span>Snails</span></label>
+      <div class="set-card">
+        <div class="set-group">Habitat</div>
+        <div class="seg" id="set-biome" role="group" aria-label="Tank biome">
+          <button type="button" data-b="freshwater" aria-pressed="true">Freshwater</button>
+          <button type="button" data-b="saltwater" aria-pressed="false">Saltwater Reef</button>
+        </div>
+        <label class="toggle" style="margin-top:6px"><span>Showcase fish</span><input type="checkbox" id="set-showcase" /><i></i></label>
+        <label class="toggle"><span>Clownfish (legacy)</span><input type="checkbox" id="set-clowns" /><i></i></label>
+        <div id="set-fresh-wrap">
+          <div id="set-fresh-hero-wrap">
+            <div class="set-sublabel">Centerpiece fish</div>
+            <div class="seg" id="set-fresh-hero" role="group" aria-label="Freshwater centerpiece fish">
+              <button type="button" data-h="angels" aria-pressed="true">Angelfish</button>
+              <button type="button" data-h="discus" aria-pressed="false">Discus</button>
+              <button type="button" data-h="koi" aria-pressed="false">Koi</button>
+              <button type="button" data-h="none" aria-pressed="false">None</button>
+            </div>
+          </div>
+          <div class="set-sublabel">Clock shoal</div>
+          <div class="seg" id="set-fresh-shoal" role="group" aria-label="Freshwater shoal species">
+            <button type="button" data-s="neon" aria-pressed="true">Neon</button>
+            <button type="button" data-s="cardinal" aria-pressed="false">Cardinal</button>
+            <button type="button" data-s="ember" aria-pressed="false">Ember</button>
+          </div>
+        </div>
+        <div id="set-salt-wrap" hidden>
+          <div class="set-sublabel">Reef clock shoal</div>
+          <div class="seg" id="set-salt-shoal" role="group" aria-label="Saltwater shoal species">
+            <button type="button" data-s="anthias" aria-pressed="true">Anthias</button>
+            <button type="button" data-s="damsel" aria-pressed="false">Yellowtail</button>
+            <button type="button" data-s="gramma" aria-pressed="false">Gramma</button>
+          </div>
+        </div>
+        <div class="set-hint" id="set-biome-hint">Planted tank with Angelfish &amp; Neon Tetras.</div>
       </div>
 
-      <div class="set-group">The clock</div>
-      <label class="toggle"><span>Clock mode</span><input type="checkbox" id="set-clock" /><i></i></label>
-      <div class="set-hint">Off, it is just an aquarium: the fish never form the time.</div>
+      <div class="set-card">
+        <div class="set-group">View &amp; Atmosphere</div>
+        <label class="toggle"><span>Rimless 3D tank</span><input type="checkbox" id="set-rimless" /><i></i></label>
+        <label class="toggle"><span>Calm bubble sound</span><input type="checkbox" id="set-sound" /><i></i></label>
+        <label class="toggle"><span>Clock mode</span><input type="checkbox" id="set-clock" /><i></i></label>
+        <div class="set-hint">Tap any fish or crab to follow · Drag 360° to orbit · Pinch to zoom · Double-tap to reset.</div>
+      </div>
 
-      <div class="set-group">Drawing</div>
-      <div class="set-row">
+      <div class="set-card">
+        <div class="set-group">Life &amp; Flow</div>
+        <div class="set-row">
+          <div class="set-head"><label for="set-fish">Shoal size</label><b id="set-fish-val">84</b></div>
+          <input type="range" id="set-fish" min="78" max="240" step="1" value="84" />
+          <div class="set-hint" id="set-fish-hint"></div>
+        </div>
+        <div class="set-row">
+          <div class="set-head"><label for="set-bubbles">Air stone bubbles</label><b id="set-bubbles-val">Normal</b></div>
+          <input type="range" id="set-bubbles" min="0" max="2.5" step="0.05" value="1" />
+        </div>
+        <div class="set-sublabel">Tank mates</div>
+        <div class="chips">
+          <label class="chip"><input type="checkbox" id="set-shrimp" /><span>Shrimp</span></label>
+          <label class="chip"><input type="checkbox" id="set-crabs" /><span>Crabs</span></label>
+          <label class="chip"><input type="checkbox" id="set-snails" /><span>Snails</span></label>
+        </div>
+      </div>
+
+      <div class="set-card">
+        <div class="set-group">Graphics</div>
         <div class="seg" id="set-quality" role="group" aria-label="Quality">
           <button type="button" data-q="auto" aria-pressed="true">Auto</button>
           <button type="button" data-q="lite" aria-pressed="false">Lite</button>
           <button type="button" data-q="rich" aria-pressed="false">Rich</button>
         </div>
-        <div class="set-hint">Lite is lighter on a phone. Changing it reloads the page.</div>
+        <div class="apponly">
+          <button type="button" class="set-switch" id="set-classic">Switch to original 2D tank</button>
+        </div>
       </div>
-      <div class="apponly">
-        <div class="set-group">Tank style</div>
-        <button type="button" class="set-switch" id="set-classic">Switch to the original 2D tank</button>
-        <div class="set-hint">The flat, battery-light tank from the first Aqua Clock. Its settings have a button to come back to 3D.</div>
-      </div>
-      <button type="button" class="set-reset" id="set-reset">Reset to the defaults</button>
+
+      <button type="button" class="set-reset" id="set-reset">Reset defaults</button>
     </div>
     <div class="boot" id="boot" aria-hidden="true"></div>
 
     <div class="page">
       <nav>
-        <div class="brand"><span>AquaClock</span></div>
+        <div class="brand"><span>AquaClock Vr2</span></div>
         <div class="navright">
+          <a class="pill" href="./app/" style="text-decoration:none;display:inline-flex;align-items:center">App &amp; Film</a>
           <button class="pill gearbtn" id="settings-top" type="button" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
           <button class="pill" id="fullview" type="button">Full screen</button>
         </div>
@@ -651,6 +789,8 @@ const waterTime = { value: 0 };
 // PATCH (Aqua Clock): how much of the light's focusing to show, 0 to 1. The page sets it from the time
 // of day. See `focus` in surfaceLightGLSL.
 const waterCaustic = { value: 0 };
+// When Rimless 3D tank mode is active (1), clip sand, foliage & reef cleanly to the glass box bounds.
+const tankClip = { value: 0 };
 const SURFACE_Y = 10;
 const FLOW_DIRECTION = new THREE.Vector3(1, 0, 0.22).normalize();
 
@@ -757,6 +897,16 @@ const surfaceLightGLSL = /* glsl */ `
       + 0.024 * sin(t * 0.145 + p.x * 0.23 + p.z * 0.12)
       + 0.012 * sin(t * 0.073 - p.x * 0.16 + p.z * 0.21 + 1.7);
   }
+  float causticWeb(vec2 p, float t) {
+    vec2 a = p + vec2(sin(p.y * 1.35 + t * 0.82), cos(p.x * 1.25 - t * 0.70)) * 0.55;
+    float w1 = abs(sin(a.x * 1.65 + t * 0.62) + cos(a.y * 1.65 - t * 0.54));
+    vec2 b = mat2(0.76, -0.65, 0.65, 0.76) * p * 1.32
+      + vec2(cos(p.y * 1.55 - t * 0.76), sin(p.x * 1.45 + t * 0.58)) * 0.45;
+    float w2 = abs(sin(b.x * 1.75 - t * 0.68) + cos(b.y * 1.75 + t * 0.59));
+    float r1 = pow(clamp(1.0 - w1 * 0.54, 0.0, 1.0), 3.4);
+    float r2 = pow(clamp(1.0 - w2 * 0.54, 0.0, 1.0), 3.8);
+    return max(r1, r2 * 0.85);
+  }
   vec3 waterLight(vec3 p, float t) {
     float depth = clamp(${SURFACE_Y.toFixed(1)} - p.y, 0.5, 10.0);
     float laplacian =
@@ -764,15 +914,21 @@ const surfaceLightGLSL = /* glsl */ `
       0.0100 * sin(dot(p.xz, vec2(-2.4, 4.2)) - t * 4.1 + 1.3) +
       0.0075 * sin(dot(p.xz, vec2(5.3, -2.6)) - t * 5.2 + 2.9) +
       0.0060 * sin(dot(p.xz, vec2(-4.1, -6.0)) - t * 6.3 + 0.7);
-    // PATCH (Aqua Clock): the focusing term is scaled by uCaustic, which the page sets from the
-    // time of day. At 0 only the extinction remains: the water keeps its colour and loses its
-    // motion, which is how this port first ran. At 1 it is the full soft moving pattern. It is
-    // clamped, so no patch of the sand goes much darker or brighter than its neighbours.
-    float focus = 1.0 + uCaustic * clamp(depth * laplacian * 1.8, -0.4, 0.7);
+    // Crisp refracted caustic web projected from the rippled surface down onto sand, rocks and fish.
+    // Offset slightly with depth to mimic sun slant, and softened near the surface where rays have not focused yet.
+    vec2 causticUV = p.xz * 0.62 + vec2(depth * 0.06, -depth * 0.03);
+    float web = causticWeb(causticUV, t * 0.95);
+    float focusDepth = smoothstep(0.6, 4.2, depth);
+    float focus = 1.0 + uCaustic * (
+      clamp(depth * laplacian * 1.8, -0.35, 0.45) +
+      (web - 0.14) * 0.82 * focusDepth
+    );
     // PATCH (Aqua Clock): bluer water. Habitats' constants (0.020, 0.008, 0.012) let green
     // through furthest, which is why its tank is green. Here blue goes furthest.
     vec3 absorption = exp(-vec3(0.022, 0.0085, 0.0055) * depth);
-    return focus * absorption;
+    // Subtle chromatic dispersion on the brightest caustic peaks (warm-cyan split).
+    vec3 causticTint = vec3(1.0) + uCaustic * web * focusDepth * vec3(0.06, 0.03, -0.02);
+    return focus * absorption * causticTint;
   }
 `;
 
@@ -783,6 +939,7 @@ function waterLitShader(shader, { perLight = "" } = {}) {
   if (shader.fragmentShader.includes("RE_Direct_Water")) return shader;
   shader.uniforms.waterTime = waterTime;
   shader.uniforms.uCaustic = waterCaustic;
+  shader.uniforms.uTankClip = tankClip;
   // A separate vertex uniform name avoids redeclaring the foliage's current clock.
   shader.uniforms.waterLightTime = waterTime;
   shader.vertexShader = shader.vertexShader
@@ -814,6 +971,7 @@ function waterLitShader(shader, { perLight = "" } = {}) {
       /* glsl */ `
       #include <common>
       uniform float waterTime;
+      uniform float uTankClip;
       varying vec3 vWaterPosition;
       varying float vWaterDrift;
       vec3 gWaterLight = vec3(1.0);
@@ -837,6 +995,7 @@ function waterLitShader(shader, { perLight = "" } = {}) {
     .replace(
       "#include <lights_fragment_begin>",
       /* glsl */ `
+      if (uTankClip > 0.5 && (abs(vWaterPosition.x) > 10.76 || vWaterPosition.z < -7.06 || vWaterPosition.z > 4.06)) discard;
       gWaterLight = waterLight(vWaterPosition, waterTime) * vWaterDrift;
       #include <lights_fragment_begin>
     `,
@@ -844,7 +1003,7 @@ function waterLitShader(shader, { perLight = "" } = {}) {
   return shader;
 }
 
-  Object.assign(__ns, { waterTime, waterCaustic, SURFACE_Y, FLOW_DIRECTION, CURRENT_SPEED, currentGLSL, currentVelocity, flowDirectionAt, thicketAt, shelteredVelocity, surfaceLightGLSL, waterLitShader });
+  Object.assign(__ns, { waterTime, waterCaustic, tankClip, SURFACE_Y, FLOW_DIRECTION, CURRENT_SPEED, currentGLSL, currentVelocity, flowDirectionAt, thicketAt, shelteredVelocity, surfaceLightGLSL, waterLitShader });
 })(__ns);
 
 /* ---- riverscape/foliage.js ---- */
@@ -1720,11 +1879,16 @@ function rockCenterY(rock) {
     Math.abs(rock.lean) * rock.rx * 0.55
   );
 }
-// PATCH (Aqua Clock): no driftwood. Habitats' trunk is a diagonal across the middle of the
-// tank, where this project's clock sits, and our own attempts at wood did not look right, so
-// the tank is stones and planting instead. The list is kept, empty, so the code that builds
-// wood still runs; a branch added here would be built exactly as before.
-const BRANCHES = [];
+// Peripheral spiderwood framing on the far left and right banks, well clear of the central
+// clock zone (|x| > 3.7) so digits remain unobstructed while adding organic 3D silhouettes.
+const BRANCHES = [
+  // Left bank: arching spiderwood root & slender offshoot behind the left stones
+  { p: [[-7.2, -0.35, -1.6], [-5.9, 1.35, -1.3], [-4.8, 2.55, -1.85], [-4.1, 3.45, -2.4]], r: 0.24, t: 0.045 },
+  { p: [[-5.75, 1.5, -1.35], [-5.0, 2.25, -0.85], [-4.35, 2.75, -0.65]], r: 0.11, t: 0.025 },
+  // Right bank: arching spiderwood root & fine secondary limb behind the right stones
+  { p: [[7.3, -0.35, -1.7], [5.95, 1.55, -1.4], [4.9, 2.95, -1.95], [4.15, 3.9, -2.55]], r: 0.26, t: 0.048 },
+  { p: [[5.75, 1.8, -1.45], [5.0, 2.55, -0.95], [4.35, 3.1, -0.8]], r: 0.12, t: 0.026 },
+];
 
 function mossCoverage(p, n, shelter, bias = 0) {
   let colony = 0;
@@ -2195,8 +2359,7 @@ async function createEnvironment(scene) {
   rockMaterial.normalScale.set(0.85, 0.85);
   woodMaterial.roughness = 0.86;
   // PATCH (Aqua Clock): softer bark relief, for weathered driftwood rather than raw bark
-  woodMaterial.normalScale.set(0.3, 0.3);
-  woodMaterial.normalScale.set(0.8, 0.8);
+  woodMaterial.normalScale.set(0.38, 0.38);
   sandMaterial.normalScale.set(0.32, 0.32);
 
   const rocks = ROCKS;
@@ -2370,12 +2533,14 @@ async function createEnvironment(scene) {
   scene.add(grit);
 
   const woodSamples = [];
+  const woodMeshes = [];
   BRANCHES.forEach((branch, i) => {
     const points = branch.p.map((p) => vec(...p));
     const geometry = branchGeometry(points, branch.r, branch.t, i * 5.7);
     const mesh = new THREE.Mesh(geometry, woodMaterial);
     mesh.castShadow = mesh.receiveShadow = true;
     scene.add(mesh);
+    woodMeshes.push(mesh);
     // Splits and channels in the bark hold moss; the bark tint records them.
     const tints = geometry.attributes.color;
     woodSamples.push(
@@ -2405,7 +2570,7 @@ async function createEnvironment(scene) {
     { samples: rockSamples, count: lodCount(800, LOD.fronds, 80), scale: 0.5 },
     { samples: sandSamples, count: lodCount(80, LOD.fronds, 16), scale: 0.6 },
   ]);
-  return { obstacles, landmarks };
+  return { obstacles, landmarks, sandMaterial, rockMaterial, woodMeshes };
 }
 
 // Suspended matter that reveals the water: flecks of detritus carried by the current, and
@@ -3815,8 +3980,8 @@ function fallenLeaf(batch, x, z, length, heading) {
 
 // The two grass beds, as volumes the fish can swim into.
 const THICKETS = [
-  { minX: -9.2, maxX: -3.2, minZ: -5.7, maxZ: -2, minY: 1.2, maxY: 6.5 },
-  { minX: 4.4, maxX: 9.0, minZ: -5.7, maxZ: -2, minY: 1.2, maxY: 6.5 },
+  { minX: -9.6, maxX: -4.2, minZ: -5.7, maxZ: -2, minY: 1.2, maxY: 6.5 },
+  { minX: 4.5, maxX: 9.8, minZ: -5.7, maxZ: -2, minY: 1.2, maxY: 6.5 },
 ];
 // Where the rivergrass is planted. It spreads by runners, so a bed is dense clumps with
 // thinner grass between them, not an even fill. The two side beds are tallest at the ends
@@ -3824,14 +3989,13 @@ const THICKETS = [
 // main stone and the foot of the wood on the right. A short stand in the shade at the back
 // of the middle carries the planting down under the open water without closing it.
 const BEDS = [
-  // PATCH (Aqua Clock): a different planting plan. The right bed is the heavier here,
-  // answering our upright driftwood, and the middle-back is thinned and kept low so there
-  // is open water behind the clock.
-  { minX: -9.6, maxX: -3.4, minZ: -5.7, maxZ: -2.0, clumps: 6 },
-  { minX: 3.4, maxX: 10.4, minZ: -5.7, maxZ: -2.2, clumps: 10 },
-  { minX: -2.8, maxX: 3.8, minZ: -5.8, maxZ: -3.6, clumps: 3, height: 0.6 },
+  // PATCH (Aqua Clock): U-shaped valley framing — side beds stay clear of the outer clock
+  // digits while the middle-back stays low so all four digits read against clean open water.
+  { minX: -10.2, maxX: -4.5, minZ: -5.7, maxZ: -2.0, clumps: 7 },
+  { minX: 4.5, maxX: 10.6, minZ: -5.7, maxZ: -2.2, clumps: 9 },
+  { minX: -3.4, maxX: 3.6, minZ: -5.8, maxZ: -3.8, clumps: 3, height: 0.44 },
 ];
-const grassHeight = (x) => 5.4 + 4.0 * smoothstep(2.0, 7.5, Math.abs(x));
+const grassHeight = (x) => 4.8 + 4.4 * smoothstep(3.6, 8.2, Math.abs(x));
 
 function createPlants(scene, {
   backgroundDensity = 0.7, backgroundRows = 20, backgroundCols = 2, animatedShadows = true,
@@ -3889,7 +4053,7 @@ function createPlants(scene, {
   // A back row against the glass, shorter in the shade of the beds, and absent from the
   // middle where the channel runs back into open water.
   for (let i = 0; i < 10; i++) {
-    const x = range(3.4, 9.8) * (i % 2 ? 1 : -1);
+    const x = range(4.6, 10.2) * (i % 2 ? 1 : -1);
     ribbonRosette(batch, x, range(-5.9, -4.8), grassHeight(x) * range(0.6, 0.85), 10, background);
   }
   stats.backgroundVertices = batch.positions.length / 3;
@@ -4174,23 +4338,23 @@ function createBubbles(scene, cfg) {
         // bigger bubbles wobble harder, and the whole plume sways a little
         const wob = 0.05 + 0.9 * b.r;
         const sway = Math.sin(t * 0.45 + h * 0.35) * 0.05 * h;
-        b.x = b.ox + b.drift * b.age + Math.sin(b.phase + b.age * b.freq) * wob * 0.5 + sway;
-        b.z = b.oz + b.driftZ * b.age + Math.cos(b.phase * 1.3 + b.age * b.freq * 0.8) * wob * 0.35;
+        b.x = clamp(b.ox + b.drift * b.age + Math.sin(b.phase + b.age * b.freq) * wob * 0.5 + sway, -10.55, 10.55);
+        b.z = clamp(b.oz + b.driftZ * b.age + Math.cos(b.phase * 1.3 + b.age * b.freq * 0.8) * wob * 0.35, -6.85, 3.85);
         b.r = b.r0 * (1 + 0.03 * h);            // pressure falls as it rises
-        fade = clamp(b.age / 0.12, 0, 1) * clamp((surfaceY - 0.25 - b.y) / 0.5, 0, 1);
-        if (b.y > surfaceY - 0.25) b.on = false;
+        fade = clamp(b.age / 0.12, 0, 1) * clamp((surfaceY - 0.18 - b.y) / 0.55, 0, 1);
+        if (b.y > surfaceY - 0.18) b.on = false;
       } else if (b.kind === 1) {
         b.vx *= Math.exp(-0.6 * dt);
         b.vy = Math.min(1.1, b.vy + 0.9 * dt);
-        b.x += b.vx * dt;
+        b.x = clamp(b.x + b.vx * dt, -10.55, 10.55);
         b.y += b.vy * dt + Math.sin(b.phase + b.age * b.freq) * 0.12 * dt;
-        fade = clamp(b.age / 0.25, 0, 1) * clamp((b.life - b.age) / 1.0, 0, 1) * 0.9;
-        if (b.age > b.life || b.y > pumpSurfaceY - 0.3) b.on = false;
+        fade = clamp(b.age / 0.25, 0, 1) * clamp((b.life - b.age) / 1.0, 0, 1) * clamp((pumpSurfaceY - 0.22 - b.y) / 0.55, 0, 1) * 0.9;
+        if (b.age > b.life || b.y > pumpSurfaceY - 0.22) b.on = false;
       } else {
         b.y += b.vy * dt;
-        b.x = b.ox + Math.sin(b.phase + b.age * b.freq) * 0.08;
-        fade = clamp(b.age / 0.2, 0, 1) * clamp((surfaceY - 0.25 - b.y) / 0.5, 0, 1);
-        if (b.y > surfaceY - 0.25) b.on = false;
+        b.x = clamp(b.ox + Math.sin(b.phase + b.age * b.freq) * 0.08, -10.55, 10.55);
+        fade = clamp(b.age / 0.2, 0, 1) * clamp((surfaceY - 0.18 - b.y) / 0.55, 0, 1);
+        if (b.y > surfaceY - 0.18) b.on = false;
       }
 
       center[i * 3] = b.x; center[i * 3 + 1] = b.y; center[i * 3 + 2] = b.z;
@@ -4223,7 +4387,7 @@ function createBubbles(scene, cfg) {
 return createBubbles;
 })();
 const { createEnvironment, createParticles, createPlants, groundHeight,
-        SURFACE_Y, waterLitShader, waterTime, waterCaustic, setLOD } = __ns;
+        SURFACE_Y, waterLitShader, waterTime, waterCaustic, tankClip, setLOD } = __ns;
 const createSnails = (function () {
 
 /*
@@ -5847,6 +6011,13 @@ function createDaylight({ scene, renderer, hemi, key, fill, back, backboard, lit
 
   let mode = 'auto', fixedHour = 12;   // the default follows the device's clock
   let hour = localHour(), applied = -99;
+  let biome = 'freshwater', rimless = false;
+  const reefFog = new THREE.Color('#0a4a7a'), reefBoard = new THREE.Color('#105e9a');
+  const actinicFog = new THREE.Color('#071d4f'), actinicBoard = new THREE.Color('#0b2a6e');
+  const actinicKey = new THREE.Color('#5a8cff');
+  const rimDayBg = new THREE.Color('#194662'), rimSaltDayBg = new THREE.Color('#104c7c');
+  const rimNightBg = new THREE.Color('#0c2238'), rimSaltNightBg = new THREE.Color('#081e46');
+  const tmpC = new THREE.Color();
 
   function blend(h) {
     let i = 0;
@@ -5866,16 +6037,38 @@ function createDaylight({ scene, renderer, hemi, key, fill, back, backboard, lit
   }
   function apply() {
     const s = state;
-    key.color.copy(s.keyC); key.intensity = s.keyI; key.position.copy(s.keyPos);
-    hemi.color.copy(s.hemiSky); hemi.groundColor.copy(s.hemiGround); hemi.intensity = s.hemiI;
+    const salt = biome === 'saltwater';
+    const nightW = 1 - Math.min(1, Math.max(0, (s.keyI - 1.9) / (4.5 - 1.9)));
+    key.color.copy(s.keyC);
+    if (salt) key.color.lerp(actinicKey, 0.14 + nightW * 0.52);
+    key.intensity = s.keyI * (salt ? 1.06 : 1.0);
+    key.position.copy(s.keyPos);
+    hemi.color.copy(s.hemiSky);
+    if (salt) hemi.color.lerp(actinicKey, 0.18 + nightW * 0.35);
+    hemi.groundColor.copy(s.hemiGround); hemi.intensity = s.hemiI;
     fill.color.copy(s.fillC); fill.intensity = s.fillI;
     back.color.copy(s.backC); back.intensity = s.backI;
-    scene.fog.color.copy(s.fog); scene.fog.density = s.density;
-    if (scene.background && scene.background.isColor) scene.background.copy(s.fog).multiplyScalar(0.45);
+    scene.fog.color.copy(s.fog);
+    if (salt) {
+      tmpC.copy(reefFog).lerp(actinicFog, nightW);
+      scene.fog.color.lerp(tmpC, 0.72);
+    }
+    scene.fog.density = s.density * (rimless ? 0.55 : salt ? 0.88 : 1.0);
+    if (scene.background && scene.background.isColor) {
+      if (rimless) {
+        scene.background.copy(salt ? rimSaltDayBg : rimDayBg).lerp(salt ? rimSaltNightBg : rimNightBg, nightW);
+      } else {
+        scene.background.copy(scene.fog.color).multiplyScalar(0.45);
+      }
+    }
     backboard.material.color.copy(s.board);
+    if (salt) {
+      tmpC.copy(reefBoard).lerp(actinicBoard, nightW);
+      backboard.material.color.lerp(tmpC, 0.78);
+    }
     renderer.toneMappingExposure = s.exposure;
     if ('environmentIntensity' in scene) scene.environmentIntensity = s.env;
-    waterCaustic.value = s.caustic * (lite ? 0.8 : 1);
+    waterCaustic.value = s.caustic * (lite ? 0.85 : salt ? 1.18 : 1);
   }
   const targetHour = () => (mode === 'auto' ? localHour() : mode === 'time' ? fixedHour : PRESET_HOUR[mode]);
 
@@ -5910,8 +6103,19 @@ function createDaylight({ scene, renderer, hemi, key, fill, back, backboard, lit
   }
   update(0);
 
+  function setBiome(b) {
+    biome = b === 'saltwater' ? 'saltwater' : 'freshwater';
+    applied = -99;
+    update(0);
+  }
+  function setRimless(on) {
+    rimless = !!on;
+    applied = -99;
+    update(0);
+  }
+
   return {
-    update, setMode, cycle,
+    update, setMode, cycle, setBiome, setRimless,
     get label() { return label(); },
     get mode() { return mode; },
     get hour() { return hour; },
@@ -5942,11 +6146,53 @@ const { createSurface, createShafts } = (function () {
 const rand = (a, b) => a + Math.random() * (b - a);
 
 const SURFACE_VERT = /* glsl */ `
+  uniform float uTime;
   varying vec3 vW;
+  varying vec3 vN;
+  varying float vWave;
   #include <fog_pars_vertex>
+
+  // Multi-directional Gerstner-style wave height & analytical partial derivatives
+  // so the underside of the water has real 3D physical curvature and smooth specular reflections.
+  vec3 waveSample(vec2 p, float t) {
+    float h = 0.0;
+    float dx = 0.0;
+    float dz = 0.0;
+
+    // 4 overlapping capillary & return-flow wave trains
+    float p1 = dot(p, vec2(0.55, 0.28)) - t * 1.15;
+    h += sin(p1) * 0.085;
+    dx += cos(p1) * 0.085 * 0.55;
+    dz += cos(p1) * 0.085 * 0.28;
+
+    float p2 = dot(p, vec2(-0.42, 0.68)) - t * 1.45 + 1.3;
+    h += sin(p2) * 0.060;
+    dx += cos(p2) * 0.060 * -0.42;
+    dz += cos(p2) * 0.060 * 0.68;
+
+    float p3 = dot(p, vec2(1.05, -0.78)) - t * 1.95 + 2.7;
+    h += sin(p3) * 0.032;
+    dx += cos(p3) * 0.032 * 1.05;
+    dz += cos(p3) * 0.032 * -0.78;
+
+    float p4 = dot(p, vec2(-0.92, -1.15)) - t * 2.35 + 0.8;
+    h += sin(p4) * 0.022;
+    dx += cos(p4) * 0.022 * -0.92;
+    dz += cos(p4) * 0.022 * -1.15;
+
+    return vec3(h, dx, dz);
+  }
+
   void main() {
-    vec4 world = modelMatrix * vec4(position, 1.0);
+    vec3 pos = position;
+    vec4 worldBase = modelMatrix * vec4(pos, 1.0);
+    vec3 w = waveSample(worldBase.xz, uTime);
+    pos.y += w.x;
+    vec4 world = modelMatrix * vec4(pos, 1.0);
     vW = world.xyz;
+    // Downward-facing normal (surface viewed from underwater)
+    vN = normalize(vec3(w.y, -1.0, w.z));
+    vWave = w.x;
     vec4 mvPosition = viewMatrix * world;
     gl_Position = projectionMatrix * mvPosition;
     #include <fog_vertex>
@@ -5956,43 +6202,78 @@ const SURFACE_FRAG = /* glsl */ `
   uniform float uTime;
   uniform float uBright;
   uniform float uLite;
+  uniform float uTankClip;
   uniform vec3 uTint;
   uniform vec3 uDeep;
   uniform vec3 uSheen;
   varying vec3 vW;
+  varying vec3 vN;
+  varying float vWave;
   #include <common>
   #include <fog_pars_fragment>
 
-  float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+  // Domain-warped organic multi-octave FBM normals so the water underside looks like
+  // real irregular liquid glass with zero repeating diamond patterns.
+  float hash2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float vnoise(vec2 p) {
     vec2 i = floor(p), f = fract(p);
     f = f * f * (3.0 - 2.0 * f);
-    return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+    return mix(
+      mix(hash2(i), hash2(i + vec2(1.0, 0.0)), f.x),
+      mix(hash2(i + vec2(0.0, 1.0)), hash2(i + vec2(1.0, 1.0)), f.x),
+      f.y
+    );
   }
-  // The surface height: layers of noise drifting at different speeds, so the ripples are irregular.
-  float height(vec2 p, float t) {
-    float h = vnoise(p + vec2(t * 0.04, t * 0.02)) * 0.6;
-    h += vnoise(p * 2.3 - vec2(t * 0.06, -t * 0.03) + 7.3) * 0.4;
-    return h;
+  float fbmWater(vec2 p, float t) {
+    vec2 q = vec2(vnoise(p * 0.55 + vec2(t * 0.14, t * 0.09)), vnoise(p * 0.55 + vec2(-t * 0.11, t * 0.13) + 5.2));
+    vec2 w = p + q * 1.15;
+    float f = 0.54 * vnoise(w * 0.95 + vec2(t * 0.22, -t * 0.14));
+    f += 0.30 * vnoise(w * 2.15 - vec2(t * 0.34, t * 0.26) + 3.1);
+    f += 0.16 * vnoise(w * 4.30 + vec2(-t * 0.48, t * 0.38) + 8.7);
+    return f;
   }
+  vec3 organicNormal(vec2 p, float t) {
+    float e = 0.09;
+    float h = fbmWater(p, t);
+    float hx = fbmWater(p + vec2(e, 0.0), t) - h;
+    float hz = fbmWater(p + vec2(0.0, e), t) - h;
+    return normalize(vec3(-hx * 2.6, -1.0, -hz * 2.6));
+  }
+
   void main() {
+    if (uTankClip > 0.5 && (abs(vW.x) > 10.76 || vW.z < -7.06 || vW.z > 4.06)) discard;
     vec3 rd = normalize(vW - cameraPosition);
-    // Ripples seen from below at a shallow angle are long and low, so the pattern is sampled
-    // much wider across than along.
-    vec2 p = vec2(vW.x * 1.1, vW.z * 0.36);
-    float h = height(p, uTime);
-    // how far up the picture: 0 at the far edge, where the surface meets the back panel, 1 at the top
-    float up = smoothstep(0.19, 0.34, clamp(rd.y, 0.0, 1.0));
-    // a calm, bright, bluish sheet that is brighter toward the top. It is never made darker than
-    // this: no dark patches, which read as dirt and not as water
-    vec3 col = mix(uDeep, uTint, 0.35 + 0.5 * up);
-    // thin bright lines along the contours of the ripples, where they catch the light
-    float f = fract(h * 6.0 + uTime * 0.03);
-    float line = smoothstep(0.055, 0.0, min(f, 1.0 - f));
-    col += uSheen * line * (0.07 + 0.15 * up);
-    col *= mix(0.3, 1.0, uBright);
-    // it is only a thin shimmering band at the top: it fades out well before it reaches the tank
-    float alpha = smoothstep(0.22, 0.31, rd.y);
+    vec3 n = normalize(mix(vN, organicNormal(vW.xz * 0.65, uTime), 0.78));
+    vec3 viewDir = -rd;
+
+    // Underwater Fresnel / Snell's Window:
+    // Directly overhead (steep angle), light transmits through from the overhead LED bar.
+    // At shallower angles, total internal reflection turns the underside into a liquid mirror.
+    float cosTheta = clamp(dot(n, viewDir), 0.0, 1.0);
+    float fresnel = pow(1.0 - cosTheta, 2.8);
+    float snell = smoothstep(0.16, 0.55, cosTheta);
+
+    // Overhead aquarium LED light-bar reflection along the center of the tank
+    float ledBand = exp(-pow(vW.z * 0.28 + n.z * 2.2, 2.0)) * exp(-pow(vW.x * 0.095, 2.0));
+    vec3 lightDir = normalize(vec3(0.18, -0.92, 0.25));
+    vec3 halfVec = normalize(lightDir + viewDir);
+    float spec = pow(max(dot(n, halfVec), 0.0), 42.0);
+    float broadSpec = pow(max(dot(n, halfVec), 0.0), 8.0);
+
+    // Deep liquid mirror color transitioning into luminous cyan Snell's window
+    vec3 mirrorCol = mix(uDeep * 0.85, uTint, 0.35 + 0.45 * fresnel);
+    vec3 skyCol = mix(uTint * 1.18, uSheen * 1.15, 0.35 + 0.45 * ledBand);
+    vec3 col = mix(mirrorCol, skyCol, snell * 0.65);
+
+    // Crisp liquid specular glints + gentle wave-crest highlights
+    col += uSheen * (spec * 0.85 + broadSpec * 0.22 + ledBand * 0.26 * snell);
+    col *= mix(0.28, 1.02, uBright);
+
+    // Smooth fade into the back fog in full-bleed mode; crisp right to the glass walls in Rimless 3D mode
+    float distFade = uTankClip > 0.5 ? 1.0 : (1.0 - smoothstep(14.0, 28.0, length(vW.xz - vec2(0.0, 2.0))));
+    float angleFade = uTankClip > 0.5 ? smoothstep(0.02, 0.14, abs(rd.y)) : smoothstep(0.11, 0.22, rd.y);
+    float alpha = clamp(angleFade * (0.62 + 0.32 * fresnel + spec * 0.25) * (0.45 + 0.55 * distFade), 0.0, 0.94);
+
     gl_FragColor = vec4(col, alpha);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -6000,17 +6281,22 @@ const SURFACE_FRAG = /* glsl */ `
   }`;
 
 function createSurface(scene, { lite = false } = {}) {
-  const geometry = new THREE.PlaneGeometry(70, 30);
+  const segX = lite ? 48 : 88;
+  const segZ = lite ? 24 : 44;
+  const geometry = new THREE.PlaneGeometry(34, 18, segX, segZ);
   geometry.rotateX(Math.PI / 2); // lies flat, facing down into the water
   const uniforms = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
-    uTime: { value: 0 }, uBright: { value: 1 }, uLite: { value: lite ? 1 : 0 },
+    uTime: { value: 0 }, uBright: { value: 1 }, uLite: { value: lite ? 1 : 0 }, uTankClip: tankClip,
     uTint: { value: new THREE.Color('#9fc8dc') }, uDeep: { value: new THREE.Color('#2a6688') },
     uSheen: { value: new THREE.Color('#ffffff') }, uPlant: { value: new THREE.Color('#2f6b3a') },
   }]);
-  const material = new THREE.ShaderMaterial({ uniforms, fog: true, vertexShader: SURFACE_VERT, fragmentShader: SURFACE_FRAG, transparent: true, depthWrite: false });
+  const material = new THREE.ShaderMaterial({
+    uniforms, fog: true, vertexShader: SURFACE_VERT, fragmentShader: SURFACE_FRAG,
+    transparent: true, depthWrite: false, side: THREE.DoubleSide,
+  });
   const mesh = new THREE.Mesh(geometry, material);
-  // from the back panel to just short of the camera, so the band reaches the top of any picture
-  mesh.position.set(0, SURFACE_Y, 6);
+  // sits cleanly at SURFACE_Y, spanning the 3D tank ceiling
+  mesh.position.set(0, SURFACE_Y, -0.8);
   scene.add(mesh);
   const tint = new THREE.Color(), cyan = new THREE.Color('#8fd0ee');
   return {
@@ -6039,16 +6325,16 @@ const BEAM_FRAG = /* glsl */ `
   varying vec2 vUv;
   void main() {
     float across = clamp(1.0 - abs(vUv.x - 0.5) * 2.0, 0.0, 1.0);
-    float profile = pow(across, 2.2);
-    float down = pow(vUv.y, 1.3);                     // uv.y is 1 at the surface, 0 at the far end
-    float shimmer = 0.78 + 0.22 * sin(vUv.y * 11.0 - uTime * 0.5 + uSeed) * sin(uTime * 0.23 + uSeed * 2.0);
+    float profile = pow(across, 2.0);
+    float down = pow(vUv.y, 1.15);                     // uv.y is 1 at the surface, 0 at the far end
+    float shimmer = 0.72 + 0.28 * sin(vUv.y * 9.5 - uTime * 0.65 + uSeed) * sin(uTime * 0.27 + uSeed * 2.0 + vUv.x * 3.0);
     float a = profile * down * shimmer * uStrength;
     gl_FragColor = vec4(uColor, a);
     #include <colorspace_fragment>
   }`;
 
 function createShafts(scene, { lite = false } = {}) {
-  const count = lite ? 4 : 7;
+  const count = lite ? 5 : 9;
   const geometry = new THREE.PlaneGeometry(1, 1);
   geometry.translate(0, -0.5, 0); // hangs down from its top edge, which is at the surface
   const group = new THREE.Group();
@@ -6062,11 +6348,11 @@ function createShafts(scene, { lite = false } = {}) {
       transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
     });
     const mesh = new THREE.Mesh(geometry, material);
-    mesh.scale.set(rand(1.1, 2.6), rand(12.4, 13.6), 1);
+    mesh.scale.set(rand(1.35, 3.1), rand(12.8, 14.2), 1);
     const pivot = new THREE.Group();
     pivot.add(mesh);
     group.add(pivot);
-    beams.push({ pivot, material, x0: rand(-9, 9), z0: rand(-5, 0.5), drift: rand(0.2, 0.5), phase: rand(0, 6.28), speed: rand(0.04, 0.09), base: rand(0.6, 1) });
+    beams.push({ pivot, material, x0: rand(-9, 9), z0: rand(-5, 0.5), drift: rand(0.2, 0.5), phase: rand(0, 6.28), speed: rand(0.04, 0.09), base: rand(0.65, 1) });
   }
   const colour = new THREE.Color(), pale = new THREE.Color('#cfe9f2');
   return {
@@ -6080,7 +6366,7 @@ function createShafts(scene, { lite = false } = {}) {
         b.pivot.rotation.z = tilt + 0.02 * Math.sin(time * 0.07 + b.phase);
         const u = b.material.uniforms;
         u.uTime.value = time;
-        u.uStrength.value = s.shafts * b.base * 0.16;
+        u.uStrength.value = s.shafts * b.base * 0.21;
         u.uColor.value.copy(colour);
       }
     },
@@ -6089,6 +6375,1608 @@ function createShafts(scene, { lite = false } = {}) {
 }
 
 return { createSurface, createShafts };
+})();
+const { createReef } = (function () {
+
+/*
+ * Naturalistic, photorealistic 3D Saltwater Coral Reef for Aqua Clock.
+ *
+ * Built with the same visual discipline as the planted freshwater tank:
+ *  - Lush, swaying left/right kelp, seagrass & red macro-algae framing a clean U-shaped clock valley
+ *  - Sculpted live-rock reef bommies reusing the scene's Poly Haven PBR rock material
+ *  - Natural, earthy coral palettes (terracotta, dusty rose, sage, ochre, bone-ivory tips)
+ *    with procedural porous polyp bump/roughness textures — never flat plastic tubes
+ *  - Delicate swaying Gorgonian sea fans and a velvety Bubble-Tip Anemone by the clownfish patch
+ *  - Subtle, refined actinic fluorescence on coral tips only under dusk/night blue moonlight
+ */
+
+function createReef(scene, { ground, rockMaterial }) {
+  const group = new THREE.Group();
+  group.name = 'Saltwater coral reef';
+  group.visible = false;
+  scene.add(group);
+
+  const actinicUniform = { value: 0 };
+
+  let seed = 48271;
+  const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+  const range = (a, b) => a + rand() * (b - a);
+
+  // Procedural porous corallite / polyp bump & micro-color texture so stony corals look real
+  function makePorousTexture() {
+    const c = document.createElement('canvas');
+    c.width = c.height = 256;
+    const ctx = c.getContext('2d');
+    const img = ctx.createImageData(256, 256);
+    let s = 7331;
+    const r = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+    for (let y = 0; y < 256; y++) {
+      for (let x = 0; x < 256; x++) {
+        const i = (y * 256 + x) * 4;
+        // Organic stippled corallite pores
+        const w1 = Math.sin(x * 0.42 + Math.sin(y * 0.21) * 2.2) * Math.cos(y * 0.42 + Math.cos(x * 0.19) * 2.2);
+        const pore = r() < 0.14 ? -45 : (r() - 0.5) * 32;
+        const v = Math.max(40, Math.min(245, 178 + w1 * 28 + pore));
+        img.data[i] = v;
+        img.data[i + 1] = v * 0.98;
+        img.data[i + 2] = v * 0.95;
+        img.data[i + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(3, 3);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+  const porousTex = makePorousTexture();
+
+  function coralMaterial(glowHex, roughness = 0.86) {
+    const mat = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      map: porousTex,
+      bumpMap: porousTex,
+      bumpScale: 0.045,
+      roughness,
+      metalness: 0.02,
+      vertexColors: true,
+    });
+    const glowColor = new THREE.Color(glowHex);
+    mat.customProgramCacheKey = () => `reef-stony-${glowHex}`;
+    mat.onBeforeCompile = (shader) => {
+      waterLitShader(shader);
+      shader.uniforms.uActinic = actinicUniform;
+      shader.uniforms.uGlowColor = { value: glowColor };
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nattribute float aTip;\nvarying float vTip;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvTip = aTip;');
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', '#include <common>\nuniform float uActinic;\nuniform vec3 uGlowColor;\nvarying float vTip;')
+        .replace(
+          '#include <emissivemap_fragment>',
+          `#include <emissivemap_fragment>
+           // Naturalistic in daylight; tasteful actinic fluorescence on growth tips at dusk/night
+           totalEmissiveRadiance += uGlowColor * vTip * (0.03 + uActinic * 0.52);`,
+        );
+    };
+    return mat;
+  }
+
+  // 1. Sculpted live-rock reef bommies (reusing authentic Poly Haven PBR rockMaterial)
+  if (rockMaterial) {
+    const bommies = [
+      { x: -6.3, z: -1.8, rx: 1.9, ry: 2.3, rz: 1.4, lean: 0.12 },
+      { x: -7.9, z: -0.6, rx: 1.5, ry: 1.6, rz: 1.3, lean: -0.08 },
+      { x: 6.4, z: -1.9, rx: 2.1, ry: 2.5, rz: 1.5, lean: -0.14 },
+      { x: 8.1, z: -0.5, rx: 1.6, ry: 1.7, rz: 1.3, lean: 0.1 },
+      { x: -4.2, z: -2.8, rx: 1.4, ry: 1.2, rz: 1.1, lean: 0.08 },
+      { x: 4.1, z: -2.9, rx: 1.5, ry: 1.35, rz: 1.1, lean: -0.1 },
+    ];
+    for (const b of bommies) {
+      // Indexed SphereGeometry ensures smooth vertex normals (IcosahedronGeometry is non-indexed / flat-faceted)
+      const geo = new THREE.SphereGeometry(1, 32, 24);
+      const p = geo.attributes.position;
+      const uv = geo.attributes.uv;
+      const cols = new Float32Array(p.count * 3);
+      const cBase = new THREE.Color('#78726c');
+      const cCoral = new THREE.Color('#8c6c7a'); // dusty coralline algae crust on upper shoulders
+      const c = new THREE.Color();
+      for (let i = 0; i < p.count; i++) {
+        const vx = p.getX(i), vy = p.getY(i), vz = p.getZ(i);
+        const n = 0.14 * Math.sin(vx * 3.4 + b.x) * Math.cos(vy * 3.8 + vz * 2.9)
+                + 0.06 * Math.sin(vx * 7.2 - vz * 6.5 + vy * 3.0);
+        const d = 1 + n;
+        const yS = vy < 0 ? vy * 0.62 : vy;
+        p.setXYZ(i, vx * b.rx * d, yS * b.ry * d, vz * b.rz * d);
+        uv.setXY(i, uv.getX(i) * 2.5, uv.getY(i) * 2.0);
+        const crust = Math.max(0, Math.min(1, vy * 0.78 + n * 1.8));
+        c.copy(cBase).lerp(cCoral, crust * 0.52);
+        cols[i * 3] = c.r; cols[i * 3 + 1] = c.g; cols[i * 3 + 2] = c.b;
+      }
+      geo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+      geo.computeVertexNormals();
+      const m = new THREE.Mesh(geo, rockMaterial);
+      m.position.set(b.x, ground(b.x, b.z) + b.ry * 0.42, b.z);
+      m.rotation.z = b.lean;
+      m.castShadow = m.receiveShadow = true;
+      group.add(m);
+    }
+  }
+
+  // 2. Lush swaying Kelp / Seagrass / Macro-Algae framing the left & right reef banks
+  //    (matching the density & organic motion of the freshwater Vallisneria while keeping the clock clear)
+  function buildReefFoliage() {
+    const pos = [], uv = [], col = [], sway = [], idx = [];
+    const c = new THREE.Color();
+
+    function addBlade(rootX, rootZ, height, width, angle, sweep, hue, sat, light) {
+      const rootY = ground(rootX, rootZ) - 0.04;
+      const segs = 16;
+      const start = pos.length / 3;
+      const dx = Math.cos(angle), dz = Math.sin(angle);
+      const px = -dz, pz = dx; // perpendicular width axis
+      const phase = rand() * 6.28;
+      const twist = range(-0.4, 0.4);
+      for (let i = 0; i <= segs; i++) {
+        const t = i / segs;
+        // Graceful Vallisneria-like arch with natural tip droop & gentle kelp edge undulation
+        const arch = Math.pow(t, 1.75) * sweep;
+        const droop = Math.pow(t, 2.3) * height * 0.22;
+        const ruffle = Math.sin(t * 11.0 + phase) * 0.075 * width;
+        const cx = rootX + dx * arch;
+        const cy = rootY + height * t - droop;
+        const cz = rootZ + dz * arch;
+        // Smooth organic taper: narrow at stem, broad mid-blade, soft rounded tip
+        const w = width * Math.sin(Math.pow(t, 0.62) * Math.PI * 0.94 + 0.08);
+        const tw = Math.cos(t * twist), tws = Math.sin(t * twist);
+        const rx = px * tw - dx * tws * 0.35;
+        const rz = pz * tw - dz * tws * 0.35;
+        c.setHSL(hue + (t - 0.5) * 0.035, sat, light * (0.64 + 0.48 * t));
+        for (const side of [-1, 1]) {
+          pos.push(cx + rx * side * w * 0.5, cy + ruffle * side, cz + rz * side * w * 0.5);
+          uv.push(side < 0 ? 0 : 1, t);
+          col.push(c.r, c.g, c.b);
+          sway.push(Math.pow(t, 1.55), phase);
+        }
+        if (i < segs) {
+          const k = start + i * 2;
+          idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2);
+        }
+      }
+    }
+
+    // Left & right reef kelp / seagrass beds (strictly outside |x| > 4.6 so the clock valley is wide open)
+    const beds = [
+      // Outer tall golden-olive reef kelp (far left & far right) — lush arching ribbons
+      { xMin: -10.5, xMax: -5.4, zMin: -5.6, zMax: -1.8, clumps: 16, hMin: 4.8, hMax: 8.6, w: 0.25, sweepMin: 1.4, sweepMax: 3.1, hue: 0.16, sat: 0.42, light: 0.25, fan: 'right' },
+      { xMin: 5.4, xMax: 10.6, zMin: -5.6, zMax: -1.8, clumps: 16, hMin: 4.8, hMax: 8.6, w: 0.25, sweepMin: 1.4, sweepMax: 3.1, hue: 0.16, sat: 0.42, light: 0.25, fan: 'left' },
+      // Mid-height emerald Thalassia turtle seagrass — soft radiating tufts
+      { xMin: -8.8, xMax: -4.4, zMin: -4.5, zMax: -0.6, clumps: 12, hMin: 2.4, hMax: 5.0, w: 0.15, sweepMin: 0.9, sweepMax: 2.2, hue: 0.35, sat: 0.42, light: 0.24, fan: 'all' },
+      { xMin: 4.4, xMax: 8.8, zMin: -4.5, zMax: -0.6, clumps: 12, hMin: 2.4, hMax: 5.0, w: 0.15, sweepMin: 0.9, sweepMax: 2.2, hue: 0.35, sat: 0.42, light: 0.24, fan: 'all' },
+      // Low burgundy red macro-algae tufts nestled around the live rock bases
+      { xMin: -6.5, xMax: -3.2, zMin: -2.4, zMax: 1.2, clumps: 8, hMin: 1.0, hMax: 2.1, w: 0.17, sweepMin: 0.5, sweepMax: 1.2, hue: 0.96, sat: 0.46, light: 0.23, fan: 'all' },
+      { xMin: 3.2, xMax: 6.8, zMin: -2.4, zMax: 1.2, clumps: 8, hMin: 1.0, hMax: 2.1, w: 0.17, sweepMin: 0.5, sweepMax: 1.2, hue: 0.96, sat: 0.46, light: 0.23, fan: 'all' },
+      // Low back-center seagrass carpet (stays well below the clock digits)
+      { xMin: -3.4, xMax: 3.4, zMin: -5.6, zMax: -3.6, clumps: 8, hMin: 1.3, hMax: 2.5, w: 0.14, sweepMin: 0.6, sweepMax: 1.4, hue: 0.33, sat: 0.38, light: 0.22, fan: 'all' },
+    ];
+
+    for (const b of beds) {
+      for (let k = 0; k < b.clumps; k++) {
+        const cx = range(b.xMin, b.xMax);
+        const cz = range(b.zMin, b.zMax);
+        const blades = Math.floor(range(8, 13));
+        for (let i = 0; i < blades; i++) {
+          const ox = cx + range(-0.45, 0.45);
+          const oz = cz + range(-0.35, 0.35);
+          let ang;
+          if (b.fan === 'right') ang = range(-0.55, 0.75); // arch gracefully inward/right with the flow
+          else if (b.fan === 'left') ang = Math.PI + range(-0.75, 0.55); // arch gracefully inward/left
+          else ang = range(0, Math.PI * 2); // natural 360° radiating seagrass rosette
+          addBlade(
+            ox, oz,
+            range(b.hMin, b.hMax),
+            b.w * range(0.78, 1.28),
+            ang,
+            range(b.sweepMin, b.sweepMax),
+            b.hue + range(-0.025, 0.025),
+            b.sat * range(0.85, 1.15),
+            b.light * range(0.82, 1.18),
+          );
+        }
+      }
+    }
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    geo.setAttribute('aSway', new THREE.Float32BufferAttribute(sway, 2));
+    geo.setIndex(idx);
+    geo.computeVertexNormals();
+
+    const mat = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      vertexColors: true,
+      roughness: 0.62,
+      metalness: 0.0,
+      side: THREE.DoubleSide,
+    });
+    mat.customProgramCacheKey = () => 'reef-kelp';
+    mat.onBeforeCompile = (shader) => {
+      waterLitShader(shader, {
+        perLight: `
+          // Backlit subsurface translucency through thin kelp/macro-algae blades
+          float backL = clamp(dot(-geometryNormal, lit.direction), 0.0, 1.0);
+          reflectedLight.directDiffuse += lit.color * backL * RECIPROCAL_PI * material.diffuseColor * vec3(0.75, 0.90, 0.45) * 0.72;
+        `,
+      });
+      shader.uniforms.uKelpTime = waterTime;
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nattribute vec2 aSway;\nuniform float uKelpTime;\nvarying vec2 vKelpUv;')
+        .replace(
+          '#include <begin_vertex>',
+          `#include <begin_vertex>
+           vKelpUv = uv;
+           float w = sin(uKelpTime * 1.15 + aSway.y + position.x * 0.45 - position.y * 0.55);
+           transformed.x += w * 0.32 * aSway.x;
+           transformed.z += cos(uKelpTime * 0.85 + aSway.y * 1.3) * 0.14 * aSway.x;`,
+        );
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', '#include <common>\nvarying vec2 vKelpUv;')
+        .replace(
+          '#include <color_fragment>',
+          `#include <color_fragment>
+           float midrib = 1.0 - smoothstep(0.01, 0.08, abs(vKelpUv.x - 0.5));
+           diffuseColor.rgb *= 0.94 + midrib * 0.16;`,
+        );
+    };
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.castShadow = mesh.receiveShadow = true;
+    group.add(mesh);
+  }
+  buildReefFoliage();
+
+  // Helper batch for organic stony coral colonies & anemone
+  function makeBatch() {
+    const pos = [], norm = [], uv = [], col = [], tip = [], idx = [];
+    return {
+      addTube(points, r0, r1, cBase, cTip, tipWeight = 1, segs = 8, rings = 7) {
+        const curve = new THREE.CatmullRomCurve3(points);
+        const frames = curve.computeFrenetFrames(rings, false);
+        const baseIdx = pos.length / 3;
+        const c = new THREE.Color();
+        const v = new THREE.Vector3();
+        const n = new THREE.Vector3();
+        for (let i = 0; i <= rings; i++) {
+          const t = i / rings;
+          const p = curve.getPointAt(t);
+          const r = THREE.MathUtils.lerp(r0, r1, Math.pow(t, 0.72));
+          c.copy(cBase).lerp(cTip, Math.pow(t, 1.5));
+          const tw = Math.pow(t, 2.0) * tipWeight;
+          for (let j = 0; j <= segs; j++) {
+            const a = (j / segs) * Math.PI * 2;
+            const cs = Math.cos(a), sn = Math.sin(a);
+            n.copy(frames.normals[i]).multiplyScalar(cs).addScaledVector(frames.binormals[i], sn).normalize();
+            // Bumpy corallite texture along the branch
+            const bump = 1 + 0.14 * Math.sin(a * 6 + t * 18) + 0.07 * Math.cos(a * 9 - t * 12);
+            v.copy(p).addScaledVector(n, r * bump);
+            pos.push(v.x, v.y, v.z);
+            norm.push(n.x, n.y, n.z);
+            uv.push(j / segs, t * 2.5);
+            col.push(c.r, c.g, c.b);
+            tip.push(tw);
+            if (i < rings && j < segs) {
+              const k = baseIdx + i * (segs + 1) + j;
+              idx.push(k, k + 1, k + segs + 1, k + 1, k + segs + 2, k + segs + 1);
+            }
+          }
+        }
+        const tipPt = curve.getPointAt(1);
+        const tipIdx = pos.length / 3;
+        pos.push(tipPt.x, tipPt.y, tipPt.z);
+        norm.push(0, 1, 0);
+        uv.push(0.5, 1);
+        col.push(cTip.r, cTip.g, cTip.b);
+        tip.push(tipWeight);
+        const ringStart = baseIdx + rings * (segs + 1);
+        for (let j = 0; j < segs; j++) idx.push(tipIdx, ringStart + j, ringStart + j + 1);
+      },
+      toGeometry() {
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        g.setAttribute('normal', new THREE.Float32BufferAttribute(norm, 3));
+        g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+        g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+        g.setAttribute('aTip', new THREE.Float32BufferAttribute(tip, 1));
+        g.setIndex(idx);
+        g.computeVertexNormals();
+        return g;
+      },
+    };
+  }
+
+  // 3. Naturalistic dense Acropora / Pocillopora stony coral thickets (earthy tones + creamy calcified tips)
+  function buildCoralCluster(origin, scale, baseHex, tipHex, glowHex) {
+    const batch = makeBatch();
+    const cBase = new THREE.Color(baseHex);
+    const cTip = new THREE.Color(tipHex);
+    function grow(start, dir, length, radius, depth) {
+      const mid = start.clone()
+        .addScaledVector(dir, length * 0.52)
+        .add(new THREE.Vector3(range(-0.16, 0.16) * length, range(0.06, 0.18) * length, range(-0.16, 0.16) * length));
+      const end = start.clone()
+        .addScaledVector(dir, length)
+        .add(new THREE.Vector3(range(-0.20, 0.20) * length, range(0.08, 0.22) * length, range(-0.20, 0.20) * length));
+      batch.addTube([start, mid, end], radius, radius * 0.58, cBase, cTip, depth === 0 ? 1.0 : 0.35, 7, 6);
+      if (depth > 0) {
+        const forks = depth === 2 ? 3 : 2;
+        for (let f = 0; f < forks; f++) {
+          const spread = new THREE.Vector3(
+            dir.x + range(-0.7, 0.7),
+            Math.max(0.32, dir.y + range(0.08, 0.52)),
+            dir.z + range(-0.7, 0.7),
+          ).normalize();
+          const attach = f === 0 ? end : mid.clone().lerp(end, range(0.3, 0.85));
+          grow(attach, spread, length * range(0.58, 0.74), radius * 0.66, depth - 1);
+        }
+      }
+    }
+    const stems = 6;
+    for (let s = 0; s < stems; s++) {
+      const a = (s / stems) * Math.PI * 2 + range(-0.3, 0.3);
+      const dir = new THREE.Vector3(Math.cos(a) * 0.48, 0.88, Math.sin(a) * 0.48).normalize();
+      grow(new THREE.Vector3(Math.cos(a) * 0.16 * scale, 0, Math.sin(a) * 0.16 * scale), dir, 0.92 * scale, 0.095 * scale, 2);
+    }
+    const mesh = new THREE.Mesh(batch.toGeometry(), coralMaterial(glowHex, 0.88));
+    mesh.position.copy(origin);
+    mesh.castShadow = mesh.receiveShadow = true;
+    group.add(mesh);
+  }
+
+  // 4. Sculpted Acropora Table / Montipora Plate Corals (smooth organic porous limestone tiers, zero inverted faces)
+  function buildTableCoral(x, yOffset, z, radius, baseHex, rimHex, glowHex) {
+    const plates = new THREE.Group();
+    const c1 = new THREE.Color(baseHex), c2 = new THREE.Color(rimHex), c = new THREE.Color();
+    const mat = coralMaterial(glowHex, 0.85);
+    mat.side = THREE.DoubleSide;
+
+    function makePlateGeo(rMax, phase) {
+      const rSteps = 10, aSteps = 44;
+      const pos = [], uv = [], col = [], tip = [], idx = [];
+      // Build top surface (0..rSteps) and bottom surface (rSteps+1..2*rSteps+1) joined cleanly at the outer rim
+      const rings = rSteps * 2 + 1;
+      for (let ri = 0; ri <= rings; ri++) {
+        const isBottom = ri > rSteps;
+        const u = isBottom ? (rings - ri) / rSteps : ri / rSteps; // 0 at center -> 1 at rim -> 0 at bottom center
+        const rad = Math.max(0.015, u * rMax);
+        const edge = Math.min(1, Math.pow(u, 2.2));
+        // Smooth plate thickness: thicker stalk at base, gracefully thin calcified edge at rim
+        const halfThick = 0.022 + 0.11 * Math.pow(1 - u, 1.5);
+        for (let ai = 0; ai <= aSteps; ai++) {
+          const ang = (ai / aSteps) * Math.PI * 2;
+          const lobe = 1 + 0.08 * Math.sin(ang * 5 + phase) + 0.04 * Math.cos(ang * 9 - phase * 1.4);
+          const rr = rad * (1 + (lobe - 1) * u);
+          const ruffle = (Math.sin(ang * 5 + phase) * 0.055 + Math.cos(ang * 9 + phase * 0.7) * 0.025) * u * u * rMax;
+          const cup = u * u * 0.16 * rMax;
+          const midY = cup + ruffle;
+          // Top surface lies strictly above midY, bottom surface strictly below midY -> never self-intersects!
+          const y = isBottom ? midY - halfThick : midY + halfThick * 0.55;
+          const px = Math.cos(ang) * rr;
+          const pz = Math.sin(ang) * rr;
+          pos.push(px, y, pz);
+          uv.push(px * 0.8 + 0.5, pz * 0.8 + 0.5);
+          // Slightly darker underside for natural ambient occlusion
+          c.copy(c1).lerp(c2, edge);
+          if (isBottom) c.multiplyScalar(0.72);
+          col.push(c.r, c.g, c.b);
+          tip.push(isBottom ? edge * 0.35 : edge);
+        }
+      }
+      const stride = aSteps + 1;
+      for (let ri = 0; ri < rings; ri++) {
+        for (let ai = 0; ai < aSteps; ai++) {
+          const a = ri * stride + ai;
+          const b = a + 1;
+          const d = (ri + 1) * stride + ai;
+          const e = d + 1;
+          idx.push(a, d, b, b, d, e);
+        }
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+      geo.setAttribute('aTip', new THREE.Float32BufferAttribute(tip, 1));
+      geo.setIndex(idx);
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    for (let k = 0; k < 3; k++) {
+      const r = radius * (1 - k * 0.22);
+      const m = new THREE.Mesh(makePlateGeo(r, k * 2.1 + x), mat);
+      m.position.set((k - 1) * 0.24 * radius, k * 0.24, (k % 2 ? 0.16 : -0.14) * radius);
+      m.rotation.z = (k - 1) * 0.08;
+      m.castShadow = m.receiveShadow = true;
+      plates.add(m);
+    }
+    plates.position.set(x, ground(x, z) + yOffset, z);
+    group.add(plates);
+  }
+
+  // 5. Naturalistic Bubble-Tip Sea Anemone (muted rose-peach body -> soft cream-mint tips)
+  function buildAnemone(x, z) {
+    const batch = makeBatch();
+    const cBase = new THREE.Color('#8c5660');
+    const cTip = new THREE.Color('#c8e8c0');
+    const count = 58;
+    for (let i = 0; i < count; i++) {
+      const ring = Math.sqrt((i + 0.5) / count);
+      const a = i * 2.39996;
+      const ox = Math.cos(a) * ring * 0.58;
+      const oz = Math.sin(a) * ring * 0.58;
+      const h = range(0.48, 0.95) * (1.12 - ring * 0.35);
+      const lean = ring * 0.46;
+      const p0 = new THREE.Vector3(ox, 0, oz);
+      const p1 = new THREE.Vector3(ox + Math.cos(a) * lean * 0.5, h * 0.55, oz + Math.sin(a) * lean * 0.5);
+      const p2 = new THREE.Vector3(ox + Math.cos(a) * lean, h, oz + Math.sin(a) * lean);
+      batch.addTube([p0, p1, p2], 0.05, 0.036, cBase, cTip, 1.0, 6, 5);
+    }
+    const geo = batch.toGeometry();
+    const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.52, metalness: 0.02 });
+    mat.customProgramCacheKey = () => 'reef-anemone-nat';
+    mat.onBeforeCompile = (shader) => {
+      waterLitShader(shader);
+      shader.uniforms.uActinic = actinicUniform;
+      shader.uniforms.uAnemTime = waterTime;
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nattribute float aTip;\nvarying float vTip;\nuniform float uAnemTime;')
+        .replace(
+          '#include <begin_vertex>',
+          `#include <begin_vertex>
+           vTip = aTip;
+           float sway = pow(clamp(position.y / 0.95, 0.0, 1.0), 1.6);
+           transformed.x += sin(uAnemTime * 1.45 + position.z * 3.0 + position.x * 2.0) * 0.14 * sway;
+           transformed.z += cos(uAnemTime * 1.15 + position.x * 2.6) * 0.10 * sway;`,
+        );
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', '#include <common>\nuniform float uActinic;\nvarying float vTip;')
+        .replace(
+          '#include <emissivemap_fragment>',
+          `#include <emissivemap_fragment>
+           totalEmissiveRadiance += vec3(0.32, 0.92, 0.58) * vTip * (0.06 + uActinic * 0.65);`,
+        );
+    };
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.set(x, ground(x, z) + 0.04, z);
+    mesh.castShadow = mesh.receiveShadow = true;
+    group.add(mesh);
+  }
+
+  // Compose natural reef colonies on the left & right bommies (earthy, authentic underwater reef colors)
+  buildCoralCluster(new THREE.Vector3(-5.6, ground(-5.6, -1.2) + 0.55, -1.2), 1.15, '#8c4b58', '#dec0c4', '#e86ca0');
+  buildCoralCluster(new THREE.Vector3(-7.0, ground(-7.0, -0.3) + 0.35, -0.3), 1.05, '#9c663e', '#e4d2b4', '#f0a050');
+  buildCoralCluster(new THREE.Vector3(5.8, ground(5.8, -1.3) + 0.65, -1.3), 1.2, '#625884', '#c8c4e4', '#7ca8ff');
+  buildCoralCluster(new THREE.Vector3(7.1, ground(7.1, -0.2) + 0.35, -0.2), 1.0, '#5a7864', '#cadec8', '#52e8a8');
+  buildCoralCluster(new THREE.Vector3(4.0, ground(4.0, -2.2) + 0.25, -2.2), 0.9, '#8e5246', '#e0c6b8', '#f08268');
+
+  buildTableCoral(-4.5, 1.05, -0.7, 1.15, '#8c5646', '#e2d0ba', '#e89668');
+  buildTableCoral(4.7, 1.25, -0.1, 1.22, '#62765c', '#d0dec4', '#68e098');
+  buildTableCoral(-3.2, 0.36, 0.8, 0.78, '#7c5666', '#d8c2cc', '#d47ca8');
+  buildTableCoral(2.8, 0.34, -1.4, 0.85, '#927248', '#e6d8b8', '#e0b860');
+
+  // Swaying Bubble-Tip Anemone nestled right beside the clownfish host rock
+  buildAnemone(-4.75, 1.45);
+
+  return {
+    group,
+    setVisible(v) { group.visible = !!v; },
+    setActinic(v) { actinicUniform.value = v; },
+    dispose() {
+      porousTex.dispose();
+      group.traverse((o) => {
+        if (o.geometry) o.geometry.dispose();
+        if (o.material && o.material !== rockMaterial) o.material.dispose();
+      });
+      scene.remove(group);
+    },
+  };
+}
+
+return { createReef };
+})();
+const { createExtraFish } = (function () {
+
+/*
+ * High-detail anatomical centerpiece fish matching the craft of riverscape.js's
+ * Clownfish and Neon Tetras:
+ *  - High-resolution lofted bodies (48 x 32) from anatomical station tables
+ *  - Multi-ray Bezier-swept translucent fins with bony striations & trailing filaments
+ *  - Subsurface tissue backlighting (waterLitShader perLight scatter) so thin backs & fins
+ *    glow naturally under overhead aquarium lighting
+ *  - Fragment-shader overlapping micro-scales, crisp gill-cover (operculum) curves,
+ *    species-authentic markings, and glossy multi-ring eyes with specular catchlights
+ *
+ * Freshwater options:
+ *   - 'angels' : Silver-Striped Angelfish pair + Koi-Marble Angelfish
+ *   - 'discus' : Royal Turquoise & Red-Melon Discus pair + Silver Angelfish
+ *   - 'koi'    : Golden / Koi-Marble Angelfish trio
+ * Saltwater options (always paired with the untouched Clownfish in riverscape.js):
+ *   - Regal Blue Tang, Yellow Tang & Flame Reef Angelfish
+ */
+
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const rand = (a, b) => a + Math.random() * (b - a);
+
+function sampleStations(stations, u) {
+  let i = 0;
+  while (i < stations.length - 2 && u > stations[i + 1][0]) i++;
+  const a = stations[i], b = stations[i + 1];
+  const t = clamp((u - a[0]) / Math.max(1e-5, b[0] - a[0]), 0, 1);
+  const s = t * t * (3 - 2 * t);
+  return {
+    dorsal: a[1] + (b[1] - a[1]) * s,
+    ventral: a[2] + (b[2] - a[2]) * s,
+    halfW: a[3] + (b[3] - a[3]) * s,
+  };
+}
+
+function buildAnatomicalFish(spec) {
+  const pos = [], norm = [], uv = [], flex = [], part = [], idx = [];
+  const rows = 48, cols = 32;
+  const L = spec.length;
+
+  // 1. Sculpted body loft (part = 0)
+  for (let r = 0; r <= rows; r++) {
+    let u = r / rows;
+    // Cluster stations near snout and peduncle for razor-smooth profiles
+    u = clamp(u - 0.085 * Math.sin(u * Math.PI * 2), 0, 1);
+    const x = (0.5 - u) * L;
+    const st = sampleStations(spec.stations, u);
+    const height = Math.max(0.001, st.dorsal - st.ventral);
+    for (let c = 0; c <= cols; c++) {
+      const a = (c / cols) * Math.PI * 2;
+      const cs = Math.cos(a), sn = Math.sin(a);
+      const y = sn >= 0
+        ? st.dorsal * Math.pow(sn, 0.85)
+        : st.ventral * Math.pow(-sn, 0.85);
+      let z = Math.sign(cs) * st.halfW * Math.pow(Math.abs(cs), 0.78);
+      // Sculpted 3D eye dome integrated seamlessly into the skull
+      const eyeD = Math.hypot((x - spec.eye.x) / spec.eye.r, (y - spec.eye.y) / spec.eye.r);
+      if (eyeD < 1 && Math.abs(cs) > 0.38) {
+        z += Math.sign(z) * spec.eye.r * 0.28 * Math.sqrt(1 - eyeD * eyeD);
+      }
+      const depthT = clamp((y - st.ventral) / height, 0, 1);
+      pos.push(x, y, z);
+      norm.push(0, sn, cs);
+      uv.push(u, depthT);
+      flex.push(Math.pow(u, 1.85));
+      part.push(0);
+      if (r < rows && c < cols) {
+        const k = r * (cols + 1) + c;
+        idx.push(k, k + 1, k + cols + 1, k + 1, k + cols + 2, k + cols + 1);
+      }
+    }
+  }
+
+  // 2. Bezier-swept multi-ray fins (part 1: dorsal/anal/ventral, 2: caudal, 3: pectoral)
+  function addCurvedFin(fin) {
+    const start = pos.length / 3;
+    const rays = fin.rays;
+    const steps = fin.steps || 10;
+    for (let i = 0; i <= rays; i++) {
+      const t = i / rays;
+      const h = fin.hinge(t);
+      const tip = fin.tip(t);
+      const mid = fin.mid ? fin.mid(t) : [
+        (h[0] + tip[0]) * 0.5 + (fin.sweepX || 0),
+        (h[1] + tip[1]) * 0.5 + (fin.sweepY || 0),
+        (h[2] + tip[2]) * 0.5,
+      ];
+      for (let j = 0; j <= steps; j++) {
+        const p = j / steps;
+        const om = 1 - p;
+        const x = om * om * h[0] + 2 * om * p * mid[0] + p * p * tip[0];
+        const y = om * om * h[1] + 2 * om * p * mid[1] + p * p * tip[1];
+        const z = om * om * h[2] + 2 * om * p * mid[2] + p * p * tip[2];
+        pos.push(x, y, z);
+        norm.push(0, 0, 1);
+        uv.push(t, p);
+        flex.push(fin.flexBase + (fin.flexTip - fin.flexBase) * Math.pow(p, 1.25));
+        part.push(fin.part);
+        if (i < rays && j < steps) {
+          const k = start + i * (steps + 1) + j;
+          idx.push(k, k + 1, k + steps + 1, k + 1, k + steps + 2, k + steps + 1);
+        }
+      }
+    }
+  }
+
+  for (const fin of spec.fins) addCurvedFin(fin);
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(norm, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setAttribute('aFlex', new THREE.Float32BufferAttribute(flex, 1));
+  geo.setAttribute('aPart', new THREE.Float32BufferAttribute(part, 1));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+function makeSpeciesMaterial(species, phase) {
+  const isMetallic = species === 'angel' || species === 'angel_koi' || species === 'discus';
+  const mat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    roughness: isMetallic ? 0.22 : 0.26,
+    metalness: isMetallic ? 0.34 : 0.16,
+    transparent: true,
+    side: THREE.DoubleSide,
+  });
+  const phaseUniform = { value: phase };
+  mat.customProgramCacheKey = () => `hero-species-v2-${species}`;
+
+  // Common operculum gill curve helper in GLSL
+  const gillGLSL = /* glsl */ `
+    float gillArc = exp(-pow((vUv.x - (0.26 + 0.03 * sin((vUv.y - 0.45) * 4.5))) / 0.012, 2.0))
+                  * smoothstep(0.16, 0.30, vUv.y) * (1.0 - smoothstep(0.68, 0.80, vUv.y));
+    col *= (1.0 - gillArc * 0.26);
+  `;
+
+  const bodyGLSL = species === 'angel' ? /* glsl */ `
+    // Classic Silver-Striped Freshwater Angelfish (Pterophyllum scalare)
+    vec3 silver = vec3(0.86, 0.89, 0.91);
+    vec3 gold = vec3(0.84, 0.68, 0.32);
+    vec3 belly = vec3(0.95, 0.96, 0.98);
+    vec3 col = mix(belly, silver, smoothstep(0.08, 0.44, vUv.y));
+    col = mix(col, gold, smoothstep(0.56, 0.96, vUv.y) * smoothstep(0.08, 0.62, vUv.x));
+    vec3 vDir = normalize(vViewPosition);
+    float ndv = abs(dot(normalize(vNormal), vDir));
+    col += vec3(0.05, 0.16, 0.22) * pow(1.0 - ndv, 2.0);
+    float u = vUv.x;
+    float bar =
+      exp(-pow((u - 0.17) / 0.028, 2.0)) * 0.94 +
+      exp(-pow((u - 0.41) / 0.035, 2.0)) * 0.98 +
+      exp(-pow((u - 0.67) / 0.040, 2.0)) * 0.98 +
+      exp(-pow((u - 0.88) / 0.026, 2.0)) * 0.88;
+    col = mix(col, vec3(0.038, 0.044, 0.058), smoothstep(0.18, 0.72, clamp(bar, 0.0, 1.0)) * 0.90);
+    ${gillGLSL}
+    vec2 sg = vec2(vUv.x * 38.0, vUv.y * 30.0);
+    sg.x += mod(floor(sg.y), 2.0) * 0.5;
+    float sc = 1.0 - smoothstep(0.16, 0.52, length(fract(sg) - 0.5));
+    col *= 0.93 + sc * 0.14;
+    float eDist = length((vLocal.xy - vec2(0.285, 0.055)) / 0.052);
+    if (eDist < 1.0 && abs(vLocal.z) > 0.014) {
+      vec3 iris = mix(vec3(0.92, 0.14, 0.06), vec3(0.38, 0.05, 0.02), smoothstep(0.42, 1.0, eDist));
+      col = mix(iris, col, smoothstep(0.80, 1.0, eDist));
+      col = mix(vec3(0.012, 0.012, 0.018), col, smoothstep(0.34, 0.54, eDist));
+      float glint = 1.0 - smoothstep(0.0, 0.24, length((vLocal.xy - vec2(0.298, 0.068)) / 0.052));
+      col = mix(col, vec3(1.0, 1.0, 0.98), glint * 0.90);
+    }
+    diffuseColor.rgb = col;
+    diffuseColor.a = 1.0;
+  ` : species === 'angel_koi' ? /* glsl */ `
+    // Sunset Gold & Calico Koi Angelfish (rich golden-tangerine body, vibrant orange forehead & bold ink marble patches)
+    vec3 goldBody = vec3(1.0, 0.78, 0.24);
+    vec3 tangerine = vec3(1.0, 0.34, 0.02);
+    vec3 pearl = vec3(0.98, 0.93, 0.80);
+    vec3 col = mix(pearl, goldBody, smoothstep(0.10, 0.56, vUv.y));
+    // Rich sunset tangerine blaze across head, crown, and upper back
+    float blaze = smoothstep(0.32, 0.72, vUv.y) * (1.0 - smoothstep(0.45, 0.82, vUv.x));
+    col = mix(col, tangerine, blaze * 0.94);
+    // Bold artistic ink-black calico koi patches
+    float m1 = exp(-pow((vUv.x - 0.52) / 0.095, 2.0)) * exp(-pow((vUv.y - 0.54) / 0.16, 2.0));
+    float m2 = exp(-pow((vUv.x - 0.74) / 0.075, 2.0)) * exp(-pow((vUv.y - 0.34) / 0.14, 2.0));
+    float m3 = exp(-pow((vUv.x - 0.34) / 0.055, 2.0)) * exp(-pow((vUv.y - 0.26) / 0.10, 2.0));
+    float ink = smoothstep(0.28, 0.58, clamp(m1 + m2 + m3, 0.0, 1.0));
+    col = mix(col, vec3(0.025, 0.028, 0.036), ink * 0.95);
+    ${gillGLSL}
+    vec2 sg = vec2(vUv.x * 38.0, vUv.y * 30.0);
+    sg.x += mod(floor(sg.y), 2.0) * 0.5;
+    float sc = 1.0 - smoothstep(0.16, 0.52, length(fract(sg) - 0.5));
+    col *= 0.94 + sc * 0.12;
+    float eDist = length((vLocal.xy - vec2(0.285, 0.055)) / 0.052);
+    if (eDist < 1.0 && abs(vLocal.z) > 0.014) {
+      vec3 iris = mix(vec3(1.0, 0.28, 0.04), vec3(0.48, 0.08, 0.02), smoothstep(0.42, 1.0, eDist));
+      col = mix(iris, col, smoothstep(0.80, 1.0, eDist));
+      col = mix(vec3(0.012, 0.012, 0.018), col, smoothstep(0.34, 0.54, eDist));
+      float glint = 1.0 - smoothstep(0.0, 0.24, length((vLocal.xy - vec2(0.298, 0.068)) / 0.052));
+      col = mix(col, vec3(1.0, 1.0, 0.98), glint * 0.92);
+    }
+    diffuseColor.rgb = col;
+    diffuseColor.a = 1.0;
+  ` : species === 'discus' ? /* glsl */ `
+    // Royal Turquoise Discus (Symphysodon): rich mahogany-crimson flanks with electric turquoise striations
+    vec3 crimson = vec3(0.76, 0.20, 0.10);
+    vec3 amber = vec3(0.86, 0.42, 0.16);
+    vec3 turq = vec3(0.08, 0.86, 0.98);
+    vec3 col = mix(crimson, amber, smoothstep(0.25, 0.72, vUv.y) * 0.55);
+    // Flowing horizontal iridescent turquoise wave bands
+    float wave = sin(vUv.y * 42.0 + sin(vUv.x * 11.0) * 2.2) * 0.5 + 0.5;
+    float bandMask = smoothstep(0.42, 0.74, wave) * (0.55 + 0.45 * smoothstep(0.10, 0.85, vUv.x));
+    vec3 vDir = normalize(vViewPosition);
+    float ndv = abs(dot(normalize(vNormal), vDir));
+    vec3 iridTurq = mix(vec3(0.06, 0.52, 1.0), turq, pow(ndv, 0.7));
+    col = mix(col, iridTurq, bandMask * 0.82);
+    // Faint natural stress/mood vertical bars
+    float moodBar = pow(0.5 + 0.5 * sin(vUv.x * 26.0), 8.0);
+    col *= 1.0 - moodBar * 0.18;
+    ${gillGLSL}
+    vec2 sg = vec2(vUv.x * 42.0, vUv.y * 36.0);
+    sg.x += mod(floor(sg.y), 2.0) * 0.5;
+    float sc = 1.0 - smoothstep(0.16, 0.52, length(fract(sg) - 0.5));
+    col *= 0.94 + sc * 0.12;
+    // Iconic deep ruby-red Discus eye
+    float eDist = length((vLocal.xy - vec2(0.30, 0.06)) / 0.056);
+    if (eDist < 1.0 && abs(vLocal.z) > 0.015) {
+      vec3 iris = mix(vec3(1.0, 0.14, 0.06), vec3(0.48, 0.04, 0.02), smoothstep(0.40, 1.0, eDist));
+      col = mix(iris, col, smoothstep(0.82, 1.0, eDist));
+      col = mix(vec3(0.012, 0.012, 0.016), col, smoothstep(0.34, 0.54, eDist));
+      float glint = 1.0 - smoothstep(0.0, 0.24, length((vLocal.xy - vec2(0.314, 0.075)) / 0.056));
+      col = mix(col, vec3(1.0, 1.0, 0.98), glint * 0.92);
+    }
+    diffuseColor.rgb = col;
+    diffuseColor.a = 1.0;
+  ` : species === 'flameangel' ? /* glsl */ `
+    // Flame Reef Angelfish (Centropyge loricula): blazing scarlet-orange, ink-black vertical bars, cobalt rear
+    vec3 flame = vec3(1.0, 0.24, 0.04);
+    vec3 bright = vec3(1.0, 0.48, 0.06);
+    vec3 col = mix(flame, bright, smoothstep(0.25, 0.72, vUv.y) * smoothstep(0.15, 0.75, vUv.x));
+    // 5 crisp vertical ink-black flank bars
+    float u = vUv.x;
+    float bars =
+      exp(-pow((u - 0.28) / 0.026, 2.0)) +
+      exp(-pow((u - 0.42) / 0.024, 2.0)) +
+      exp(-pow((u - 0.55) / 0.022, 2.0)) +
+      exp(-pow((u - 0.67) / 0.020, 2.0)) +
+      exp(-pow((u - 0.78) / 0.018, 2.0));
+    float barMask = smoothstep(0.25, 0.65, clamp(bars, 0.0, 1.0)) * smoothstep(0.18, 0.34, vUv.y) * (1.0 - smoothstep(0.82, 0.94, vUv.y));
+    col = mix(col, vec3(0.018, 0.02, 0.03), barMask * 0.94);
+    // Electric cobalt-blue edge along rear dorsal & anal edge
+    float cobaltEdge = smoothstep(0.66, 0.88, u) * smoothstep(0.72, 0.94, abs(vUv.y - 0.5) * 2.0);
+    col = mix(col, vec3(0.06, 0.28, 1.0), cobaltEdge * 0.88);
+    ${gillGLSL}
+    vec2 sg = vec2(vUv.x * 42.0, vUv.y * 30.0);
+    sg.x += mod(floor(sg.y), 2.0) * 0.5;
+    float sc = 1.0 - smoothstep(0.18, 0.52, length(fract(sg) - 0.5));
+    col *= 0.95 + sc * 0.10;
+    float eDist = length((vLocal.xy - vec2(0.25, 0.055)) / 0.048);
+    if (eDist < 1.0 && abs(vLocal.z) > 0.016) {
+      vec3 iris = mix(vec3(1.0, 0.62, 0.12), vec3(0.65, 0.16, 0.02), smoothstep(0.44, 1.0, eDist));
+      col = mix(iris, col, smoothstep(0.82, 1.0, eDist));
+      col = mix(vec3(0.012, 0.012, 0.016), col, smoothstep(0.32, 0.52, eDist));
+      float glint = 1.0 - smoothstep(0.0, 0.26, length((vLocal.xy - vec2(0.262, 0.068)) / 0.048));
+      col = mix(col, vec3(1.0, 1.0, 0.98), glint * 0.90);
+    }
+    diffuseColor.rgb = col;
+    diffuseColor.a = 1.0;
+  ` : species === 'bluetang' ? /* glsl */ `
+    // Regal Blue Tang (Paracanthurus hepatus)
+    vec3 royal = vec3(0.028, 0.22, 0.96);
+    vec3 deep = vec3(0.012, 0.08, 0.52);
+    vec3 yellow = vec3(1.0, 0.88, 0.04);
+    vec3 col = mix(royal, deep, smoothstep(0.62, 1.0, vUv.y));
+    float u = vUv.x, d = vUv.y;
+    float upperArc = exp(-pow((d - (0.64 + 0.06 * sin(u * 4.5))) / 0.11, 2.0)) * smoothstep(0.10, 0.20, u) * (1.0 - smoothstep(0.82, 0.94, u));
+    float tailFork = exp(-pow((d - 0.34) / 0.075, 2.0)) * smoothstep(0.62, 0.74, u);
+    float ovalCut = exp(-pow((u - 0.50) / 0.14, 2.0)) * exp(-pow((d - 0.56) / 0.095, 2.0));
+    float blackMask = smoothstep(0.28, 0.55, clamp(upperArc + tailFork - ovalCut * 1.15, 0.0, 1.0));
+    col = mix(col, vec3(0.014, 0.018, 0.028), blackMask);
+    float yWedge = smoothstep(0.75, 0.84, u) * smoothstep(0.18, 0.34, d) * (1.0 - smoothstep(0.66, 0.82, d));
+    col = mix(col, yellow, yWedge);
+    ${gillGLSL}
+    vec2 sg = vec2(vUv.x * 52.0, vUv.y * 32.0);
+    sg.x += mod(floor(sg.y), 2.0) * 0.5;
+    float sc = 1.0 - smoothstep(0.2, 0.55, length(fract(sg) - 0.5));
+    col *= 0.96 + sc * 0.08;
+    float eDist = length((vLocal.xy - vec2(0.41, 0.06)) / 0.046);
+    if (eDist < 1.0 && abs(vLocal.z) > 0.02) {
+      vec3 iris = mix(vec3(0.10, 0.34, 0.92), vec3(0.02, 0.06, 0.28), smoothstep(0.45, 1.0, eDist));
+      col = mix(iris, col, smoothstep(0.82, 1.0, eDist));
+      col = mix(vec3(0.01, 0.01, 0.015), col, smoothstep(0.32, 0.52, eDist));
+      float glint = 1.0 - smoothstep(0.0, 0.26, length((vLocal.xy - vec2(0.422, 0.072)) / 0.046));
+      col = mix(col, vec3(1.0, 1.0, 0.98), glint * 0.90);
+    }
+    diffuseColor.rgb = col;
+    diffuseColor.a = 1.0;
+  ` : /* glsl */ `
+    // Yellow Tang (Zebrasoma flavescens)
+    vec3 lemon = vec3(1.0, 0.88, 0.05);
+    vec3 gold = vec3(0.96, 0.68, 0.02);
+    vec3 col = mix(lemon, gold, smoothstep(0.65, 1.0, vUv.y) * 0.60);
+    float lat = exp(-pow((vUv.y - 0.52) / 0.055, 2.0)) * smoothstep(0.2, 0.4, vUv.x) * (1.0 - smoothstep(0.75, 0.9, vUv.x));
+    col = mix(col, vec3(1.0, 0.98, 0.72), lat * 0.38);
+    float scalpel = smoothstep(0.84, 0.90, vUv.x) * exp(-pow((vUv.y - 0.50) / 0.07, 2.0));
+    col = mix(col, vec3(0.98, 0.99, 1.0), scalpel);
+    ${gillGLSL}
+    vec2 sg = vec2(vUv.x * 46.0, vUv.y * 34.0);
+    sg.x += mod(floor(sg.y), 2.0) * 0.5;
+    float sc = 1.0 - smoothstep(0.2, 0.55, length(fract(sg) - 0.5));
+    col *= 0.96 + sc * 0.08;
+    float eDist = length((vLocal.xy - vec2(0.28, 0.085)) / 0.044);
+    if (eDist < 1.0 && abs(vLocal.z) > 0.015) {
+      vec3 iris = mix(vec3(0.98, 0.80, 0.12), vec3(0.55, 0.36, 0.04), smoothstep(0.45, 1.0, eDist));
+      col = mix(iris, col, smoothstep(0.82, 1.0, eDist));
+      col = mix(vec3(0.015, 0.015, 0.02), col, smoothstep(0.32, 0.52, eDist));
+      float glint = 1.0 - smoothstep(0.0, 0.26, length((vLocal.xy - vec2(0.292, 0.098)) / 0.044));
+      col = mix(col, vec3(1.0, 1.0, 0.98), glint * 0.90);
+    }
+    diffuseColor.rgb = col;
+    diffuseColor.a = 1.0;
+  `;
+
+  const finGLSL = species === 'angel' ? /* glsl */ `
+    float rays = pow(0.5 + 0.5 * cos(vUv.x * 115.0), 6.0);
+    float band = 0.5 + 0.5 * sin(vUv.y * 18.0 + vUv.x * 4.0);
+    vec3 baseC = mix(vec3(0.18, 0.21, 0.25), vec3(0.78, 0.85, 0.88), smoothstep(0.0, 0.85, vUv.y));
+    baseC = mix(baseC, vec3(0.08, 0.10, 0.12), band * 0.30 * (1.0 - vUv.y * 0.6));
+    baseC = mix(baseC, vec3(0.90, 0.94, 0.98), rays * 0.36);
+    float alpha = mix(0.88, 0.26, smoothstep(0.15, 1.0, vUv.y)) + rays * 0.18;
+    alpha *= (1.0 - smoothstep(0.86, 1.0, vUv.y) * 0.65);
+    diffuseColor.rgb = baseC;
+    diffuseColor.a = clamp(alpha, 0.0, 0.94);
+  ` : species === 'angel_koi' ? /* glsl */ `
+    float rays = pow(0.5 + 0.5 * cos(vUv.x * 115.0), 6.0);
+    vec3 baseC = mix(vec3(1.0, 0.46, 0.06), vec3(1.0, 0.86, 0.34), smoothstep(0.05, 0.78, vUv.y));
+    baseC = mix(baseC, vec3(1.0, 0.96, 0.72), rays * 0.36);
+    float alpha = mix(0.88, 0.26, smoothstep(0.15, 1.0, vUv.y)) + rays * 0.18;
+    alpha *= (1.0 - smoothstep(0.86, 1.0, vUv.y) * 0.65);
+    diffuseColor.rgb = baseC;
+    diffuseColor.a = clamp(alpha, 0.0, 0.94);
+  ` : species === 'discus' ? /* glsl */ `
+    float rays = pow(0.5 + 0.5 * cos(vUv.x * 110.0), 6.0);
+    vec3 c = mix(vec3(0.74, 0.22, 0.14), vec3(0.10, 0.84, 0.96), smoothstep(0.18, 0.85, vUv.y));
+    c = mix(c, vec3(0.92, 0.98, 1.0), rays * 0.28);
+    float alpha = mix(0.90, 0.36, smoothstep(0.25, 1.0, vUv.y)) + rays * 0.16;
+    diffuseColor.rgb = c;
+    diffuseColor.a = clamp(alpha, 0.0, 0.95);
+  ` : species === 'flameangel' ? /* glsl */ `
+    float rays = pow(0.5 + 0.5 * cos(vUv.x * 105.0), 6.0);
+    vec3 c = mix(vec3(1.0, 0.26, 0.04), vec3(0.06, 0.30, 1.0), smoothstep(0.55, 0.95, vUv.y));
+    c = mix(c, vec3(0.35, 0.72, 1.0), rays * 0.22);
+    diffuseColor.rgb = c;
+    diffuseColor.a = clamp(mix(0.90, 0.44, smoothstep(0.25, 1.0, vUv.y)) + rays * 0.14, 0.0, 0.95);
+  ` : species === 'bluetang' ? /* glsl */ `
+    float rays = pow(0.5 + 0.5 * cos(vUv.x * 110.0), 6.0);
+    if (vPart > 1.5 && vPart < 2.5) {
+      float border = smoothstep(0.36, 0.48, abs(vUv.x - 0.5));
+      vec3 c = mix(vec3(1.0, 0.88, 0.05), vec3(0.02, 0.025, 0.04), border);
+      c = mix(c, vec3(1.0, 0.96, 0.55), rays * 0.22 * (1.0 - border));
+      diffuseColor.rgb = c;
+      diffuseColor.a = mix(0.92, 0.58, smoothstep(0.5, 1.0, vUv.y)) + rays * 0.12;
+    } else if (vPart > 2.5) {
+      vec3 c = mix(vec3(0.08, 0.30, 0.78), vec3(1.0, 0.88, 0.12), smoothstep(0.45, 0.9, vUv.y));
+      diffuseColor.rgb = c;
+      diffuseColor.a = mix(0.76, 0.26, smoothstep(0.2, 1.0, vUv.y)) + rays * 0.15;
+    } else {
+      vec3 c = mix(vec3(0.025, 0.20, 0.90), vec3(0.015, 0.02, 0.04), smoothstep(0.62, 0.95, vUv.y));
+      diffuseColor.rgb = c;
+      diffuseColor.a = mix(0.90, 0.52, smoothstep(0.4, 1.0, vUv.y)) + rays * 0.12;
+    }
+  ` : /* glsl */ `
+    float rays = pow(0.5 + 0.5 * cos(vUv.x * 105.0), 6.0);
+    vec3 c = mix(vec3(1.0, 0.86, 0.06), vec3(1.0, 0.95, 0.45), smoothstep(0.15, 0.95, vUv.y));
+    c = mix(c, vec3(1.0, 0.98, 0.75), rays * 0.25);
+    diffuseColor.rgb = c;
+    diffuseColor.a = clamp(mix(0.88, 0.36, smoothstep(0.25, 1.0, vUv.y)) + rays * 0.16, 0.0, 0.95);
+  `;
+
+  const swimSpd = (species === 'angel' || species === 'angel_koi' || species === 'discus') ? '2.7' : '4.5';
+  const swimAmp = (species === 'angel' || species === 'angel_koi') ? '0.075' : '0.065';
+
+  mat.onBeforeCompile = (shader) => {
+    waterLitShader(shader, {
+      // Subsurface tissue transmission so thin flanks and translucent fins glow naturally from behind
+      perLight: `
+        float backEnter = max(0.0, -dot(geometryNormal, directLight.direction));
+        float thin = vPart > 0.5 ? 0.58 : 0.22;
+        reflectedLight.directDiffuse += lit.color * material.diffuseColor * backEnter * thin * RECIPROCAL_PI;
+      `,
+    });
+    shader.uniforms.uSwimTime = waterTime;
+    shader.uniforms.uPhase = phaseUniform;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute float aFlex;\nattribute float aPart;\nvarying vec2 vUv;\nvarying float vPart;\nvarying vec3 vLocal;\nuniform float uSwimTime;\nuniform float uPhase;')
+      .replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+         vUv = uv;
+         vPart = aPart;
+         vLocal = position;
+         float speed = ${swimSpd};
+         float amp = ${swimAmp};
+         float wave = sin(uSwimTime * speed + uPhase - position.x * 5.8);
+         if (aPart > 2.5) {
+           transformed.z += sin(uSwimTime * (speed * 1.4) + uPhase) * 0.07 * uv.y;
+         } else {
+           transformed.z += wave * amp * aFlex;
+         }`,
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec2 vUv;\nvarying float vPart;\nvarying vec3 vLocal;')
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+         if (vPart < 0.5) {
+           ${bodyGLSL}
+         } else {
+           ${finGLSL}
+         }`,
+      );
+  };
+  return mat;
+}
+
+// 1. Freshwater Angelfish (Pterophyllum scalare)
+function buildAngelfishGeo() {
+  const stations = [
+    [0.00,  0.02, -0.02, 0.004],
+    [0.05,  0.07, -0.06, 0.024],
+    [0.14,  0.17, -0.14, 0.048],
+    [0.26,  0.30, -0.27, 0.072],
+    [0.42,  0.43, -0.40, 0.082],
+    [0.58,  0.46, -0.44, 0.074],
+    [0.74,  0.34, -0.32, 0.052],
+    [0.88,  0.14, -0.13, 0.026],
+    [0.96,  0.08, -0.075, 0.015],
+    [1.00,  0.06, -0.06, 0.008],
+  ];
+  return buildAnatomicalFish({
+    length: 0.88,
+    stations,
+    eye: { x: 0.285, y: 0.055, r: 0.052 },
+    fins: [
+      {
+        rays: 18, steps: 12, part: 1, flexBase: 0.25, flexTip: 1.5,
+        hinge: (t) => [0.06 - t * 0.42, 0.43 - t * 0.30, 0],
+        mid:   (t) => [-0.14 - t * 0.42, 0.88 - t * 0.48, 0],
+        tip:   (t) => [-0.48 - t * 0.22 - Math.pow(1 - t, 2) * 0.30, 1.28 * Math.pow(1 - t * 0.72, 1.15) + 0.14, 0],
+      },
+      {
+        rays: 18, steps: 12, part: 1, flexBase: 0.25, flexTip: 1.5,
+        hinge: (t) => [0.04 - t * 0.40, -0.40 + t * 0.28, 0],
+        mid:   (t) => [-0.16 - t * 0.40, -0.84 + t * 0.45, 0],
+        tip:   (t) => [-0.48 - t * 0.20 - Math.pow(1 - t, 2) * 0.28, -(1.24 * Math.pow(1 - t * 0.72, 1.15) + 0.12), 0],
+      },
+      {
+        rays: 16, steps: 10, part: 2, flexBase: 0.88, flexTip: 1.65,
+        hinge: (t) => [-0.43, (t - 0.5) * 0.14, 0],
+        mid:   (t) => [-0.60, (t - 0.5) * 0.30, 0],
+        tip:   (t) => {
+          const edge = Math.abs(t - 0.5) * 2;
+          return [-0.74 - Math.pow(edge, 1.8) * 0.24, (t - 0.5) * 0.54, 0];
+        },
+      },
+      {
+        rays: 4, steps: 10, part: 1, flexBase: 0.18, flexTip: 1.3,
+        hinge: (t) => [0.16 - t * 0.04, -0.26 - t * 0.04, 0.015 * (t - 0.5)],
+        mid:   (t) => [0.06 - t * 0.05, -0.66, 0.02 * (t - 0.5)],
+        tip:   (t) => [-0.18 - t * 0.05, -1.08 + t * 0.16, 0.01 * (t - 0.5)],
+      },
+      // Translucent rowing pectoral fins
+      {
+        rays: 7, steps: 5, part: 3, flexBase: 0.08, flexTip: 0.55,
+        hinge: (t) => [0.12 - t * 0.03, -0.06 - t * 0.05, 0.068],
+        tip:   (t) => [-0.06 - t * 0.03, -0.10 - t * 0.10, 0.16],
+      },
+      {
+        rays: 7, steps: 5, part: 3, flexBase: 0.08, flexTip: 0.55,
+        hinge: (t) => [0.12 - t * 0.03, -0.06 - t * 0.05, -0.068],
+        tip:   (t) => [-0.06 - t * 0.03, -0.10 - t * 0.10, -0.16],
+      },
+    ],
+  });
+}
+
+// 2. Royal Turquoise Discus (Symphysodon)
+function buildDiscusGeo() {
+  const stations = [
+    [0.00,  0.02, -0.02, 0.005],
+    [0.06,  0.14, -0.12, 0.032],
+    [0.16,  0.30, -0.27, 0.062],
+    [0.32,  0.44, -0.41, 0.086],
+    [0.50,  0.49, -0.47, 0.094],
+    [0.68,  0.44, -0.42, 0.078],
+    [0.82,  0.30, -0.28, 0.048],
+    [0.93,  0.13, -0.12, 0.022],
+    [1.00,  0.08, -0.08, 0.010],
+  ];
+  return buildAnatomicalFish({
+    length: 1.02,
+    stations,
+    eye: { x: 0.30, y: 0.06, r: 0.056 },
+    fins: [
+      // Continuous rounded halo dorsal fin
+      {
+        rays: 20, steps: 8, part: 1, flexBase: 0.20, flexTip: 0.95,
+        hinge: (t) => [0.24 - t * 0.68, 0.44 * Math.sin((0.18 + t * 0.72) * Math.PI) + 0.04, 0],
+        tip:   (t) => [0.14 - t * 0.74, 0.62 * Math.sin((0.14 + t * 0.76) * Math.PI) + 0.06, 0],
+      },
+      // Matching rounded halo anal fin
+      {
+        rays: 20, steps: 8, part: 1, flexBase: 0.20, flexTip: 0.95,
+        hinge: (t) => [0.18 - t * 0.62, -(0.42 * Math.sin((0.18 + t * 0.72) * Math.PI) + 0.04), 0],
+        tip:   (t) => [0.08 - t * 0.68, -(0.60 * Math.sin((0.14 + t * 0.76) * Math.PI) + 0.06), 0],
+      },
+      // Fan-shaped translucent caudal tail
+      {
+        rays: 16, steps: 8, part: 2, flexBase: 0.85, flexTip: 1.45,
+        hinge: (t) => [-0.49, (t - 0.5) * 0.16, 0],
+        tip:   (t) => [-0.75 + Math.pow((t - 0.5) * 2, 2) * 0.04, (t - 0.5) * 0.44, 0],
+      },
+      {
+        rays: 7, steps: 5, part: 3, flexBase: 0.08, flexTip: 0.55,
+        hinge: (t) => [0.16 - t * 0.03, -0.08 - t * 0.05, 0.082],
+        tip:   (t) => [-0.04 - t * 0.03, -0.14 - t * 0.10, 0.18],
+      },
+      {
+        rays: 7, steps: 5, part: 3, flexBase: 0.08, flexTip: 0.55,
+        hinge: (t) => [0.16 - t * 0.03, -0.08 - t * 0.05, -0.082],
+        tip:   (t) => [-0.04 - t * 0.03, -0.14 - t * 0.10, -0.18],
+      },
+    ],
+  });
+}
+
+// 3. Flame Reef Angelfish (Centropyge loricula)
+function buildFlameAngelGeo() {
+  const stations = [
+    [0.00,  0.01, -0.01, 0.005],
+    [0.08,  0.11, -0.09, 0.034],
+    [0.20,  0.22, -0.19, 0.062],
+    [0.40,  0.30, -0.27, 0.082],
+    [0.62,  0.28, -0.26, 0.072],
+    [0.80,  0.18, -0.16, 0.042],
+    [0.93,  0.09, -0.08, 0.020],
+    [1.00,  0.065, -0.065, 0.010],
+  ];
+  return buildAnatomicalFish({
+    length: 0.84,
+    stations,
+    eye: { x: 0.25, y: 0.055, r: 0.048 },
+    fins: [
+      {
+        rays: 18, steps: 8, part: 1, flexBase: 0.20, flexTip: 1.0,
+        hinge: (t) => [0.16 - t * 0.52, 0.25 + Math.sin(t * Math.PI) * 0.05 - t * 0.08, 0],
+        tip:   (t) => [0.02 - t * 0.62, 0.42 + Math.sin(t * Math.PI) * 0.08 - t * 0.08, 0],
+      },
+      {
+        rays: 16, steps: 8, part: 1, flexBase: 0.20, flexTip: 1.0,
+        hinge: (t) => [0.06 - t * 0.42, -0.24 + t * 0.08, 0],
+        tip:   (t) => [-0.08 - t * 0.52, -0.40 + t * 0.08, 0],
+      },
+      {
+        rays: 14, steps: 8, part: 2, flexBase: 0.85, flexTip: 1.45,
+        hinge: (t) => [-0.41, (t - 0.5) * 0.13, 0],
+        tip:   (t) => [-0.62 + Math.pow((t - 0.5) * 2, 2) * 0.05, (t - 0.5) * 0.34, 0],
+      },
+      {
+        rays: 7, steps: 5, part: 3, flexBase: 0.1, flexTip: 0.55,
+        hinge: (t) => [0.10 - t * 0.03, -0.05 - t * 0.04, 0.072],
+        tip:   (t) => [-0.08 - t * 0.03, -0.08 - t * 0.10, 0.17],
+      },
+      {
+        rays: 7, steps: 5, part: 3, flexBase: 0.1, flexTip: 0.55,
+        hinge: (t) => [0.10 - t * 0.03, -0.05 - t * 0.04, -0.072],
+        tip:   (t) => [-0.08 - t * 0.03, -0.08 - t * 0.10, -0.17],
+      },
+    ],
+  });
+}
+
+// 4. Regal Blue Tang (Paracanthurus hepatus)
+function buildBlueTangGeo() {
+  const stations = [
+    [0.00,  0.01, -0.01, 0.006],
+    [0.06,  0.11, -0.09, 0.042],
+    [0.16,  0.22, -0.17, 0.082],
+    [0.32,  0.30, -0.25, 0.118],
+    [0.50,  0.32, -0.28, 0.125],
+    [0.68,  0.28, -0.24, 0.102],
+    [0.84,  0.16, -0.14, 0.056],
+    [0.94,  0.075, -0.07, 0.026],
+    [1.00,  0.06, -0.06, 0.014],
+  ];
+  return buildAnatomicalFish({
+    length: 1.18,
+    stations,
+    eye: { x: 0.41, y: 0.06, r: 0.046 },
+    fins: [
+      {
+        rays: 18, steps: 8, part: 1, flexBase: 0.25, flexTip: 0.95,
+        hinge: (t) => [0.26 - t * 0.76, 0.25 + Math.sin(t * Math.PI) * 0.07 - t * 0.12, 0],
+        mid:   (t) => [0.16 - t * 0.80, 0.36 + Math.sin(t * Math.PI) * 0.08 - t * 0.10, 0],
+        tip:   (t) => [0.04 - t * 0.78, 0.42 + Math.sin(t * Math.PI) * 0.09 - t * 0.10, 0],
+      },
+      {
+        rays: 16, steps: 8, part: 1, flexBase: 0.25, flexTip: 0.95,
+        hinge: (t) => [0.12 - t * 0.62, -0.25 + t * 0.12, 0],
+        mid:   (t) => [0.02 - t * 0.64, -0.34 + t * 0.11, 0],
+        tip:   (t) => [-0.08 - t * 0.62, -0.40 + t * 0.12, 0],
+      },
+      {
+        rays: 18, steps: 10, part: 2, flexBase: 0.85, flexTip: 1.55,
+        hinge: (t) => [-0.57, (t - 0.5) * 0.13, 0],
+        mid:   (t) => [-0.74, (t - 0.5) * 0.30, 0],
+        tip:   (t) => {
+          const edge = Math.abs(t - 0.5) * 2;
+          return [-0.88 - Math.pow(edge, 1.7) * 0.14, (t - 0.5) * 0.52, 0];
+        },
+      },
+      {
+        rays: 8, steps: 6, part: 3, flexBase: 0.1, flexTip: 0.6,
+        hinge: (t) => [0.18 - t * 0.04, -0.05 - t * 0.06, 0.105],
+        tip:   (t) => [-0.08 - t * 0.04, -0.08 - t * 0.14, 0.24],
+      },
+      {
+        rays: 8, steps: 6, part: 3, flexBase: 0.1, flexTip: 0.6,
+        hinge: (t) => [0.18 - t * 0.04, -0.05 - t * 0.06, -0.105],
+        tip:   (t) => [-0.08 - t * 0.04, -0.08 - t * 0.14, -0.24],
+      },
+    ],
+  });
+}
+
+// 5. Yellow Tang (Zebrasoma flavescens)
+function buildYellowTangGeo() {
+  const stations = [
+    [0.00,  0.00, -0.02, 0.005],
+    [0.07,  0.06, -0.06, 0.024],
+    [0.16,  0.14, -0.12, 0.046],
+    [0.28,  0.29, -0.24, 0.076],
+    [0.46,  0.39, -0.35, 0.095],
+    [0.64,  0.36, -0.33, 0.084],
+    [0.80,  0.22, -0.20, 0.048],
+    [0.92,  0.08, -0.075, 0.022],
+    [1.00,  0.055, -0.055, 0.012],
+  ];
+  return buildAnatomicalFish({
+    length: 0.98,
+    stations,
+    eye: { x: 0.28, y: 0.085, r: 0.044 },
+    fins: [
+      {
+        rays: 18, steps: 9, part: 1, flexBase: 0.25, flexTip: 1.05,
+        hinge: (t) => [0.16 - t * 0.56, 0.32 + Math.sin(t * Math.PI) * 0.08 - t * 0.16, 0],
+        mid:   (t) => [0.06 - t * 0.58, 0.48 + Math.sin(t * Math.PI) * 0.10 - t * 0.16, 0],
+        tip:   (t) => [-0.06 - t * 0.56, 0.58 + Math.sin(t * Math.PI) * 0.11 - t * 0.18, 0],
+      },
+      {
+        rays: 16, steps: 9, part: 1, flexBase: 0.25, flexTip: 1.05,
+        hinge: (t) => [0.08 - t * 0.48, -0.29 - Math.sin(t * Math.PI) * 0.06 + t * 0.16, 0],
+        mid:   (t) => [-0.02 - t * 0.50, -0.44 - Math.sin(t * Math.PI) * 0.08 + t * 0.16, 0],
+        tip:   (t) => [-0.12 - t * 0.48, -0.53 - Math.sin(t * Math.PI) * 0.08 + t * 0.18, 0],
+      },
+      {
+        rays: 16, steps: 9, part: 2, flexBase: 0.85, flexTip: 1.5,
+        hinge: (t) => [-0.47, (t - 0.5) * 0.11, 0],
+        mid:   (t) => [-0.62, (t - 0.5) * 0.24, 0],
+        tip:   (t) => [-0.76 - Math.abs(t - 0.5) * 0.12, (t - 0.5) * 0.42, 0],
+      },
+      {
+        rays: 8, steps: 6, part: 3, flexBase: 0.1, flexTip: 0.6,
+        hinge: (t) => [0.10 - t * 0.03, -0.05 - t * 0.05, 0.085],
+        tip:   (t) => [-0.10 - t * 0.03, -0.08 - t * 0.12, 0.20],
+      },
+      {
+        rays: 8, steps: 6, part: 3, flexBase: 0.1, flexTip: 0.6,
+        hinge: (t) => [0.10 - t * 0.03, -0.05 - t * 0.05, -0.085],
+        tip:   (t) => [-0.10 - t * 0.03, -0.08 - t * 0.12, -0.20],
+      },
+    ],
+  });
+}
+
+function createExtraFish(scene, { ground }) {
+  const freshAngelsGroup = new THREE.Group();
+  const freshDiscusGroup = new THREE.Group();
+  const freshKoiGroup = new THREE.Group();
+  const saltGroup = new THREE.Group();
+
+  freshAngelsGroup.visible = true;
+  freshDiscusGroup.visible = false;
+  freshKoiGroup.visible = false;
+  saltGroup.visible = false;
+
+  scene.add(freshAngelsGroup, freshDiscusGroup, freshKoiGroup, saltGroup);
+
+  const angelGeo = buildAngelfishGeo();
+  const discusGeo = buildDiscusGeo();
+  const flameGeo = buildFlameAngelGeo();
+  const blueTangGeo = buildBlueTangGeo();
+  const yellowTangGeo = buildYellowTangGeo();
+
+  const swimmers = [];
+  let currentBiome = 'freshwater';
+  let currentFreshHero = 'angels'; // 'angels' | 'discus' | 'koi'
+  let showShowcase = true;
+
+  const SPECIES_LABEL = {
+    angel: 'Silver Angelfish',
+    angel_koi: 'Koi Angelfish',
+    discus: 'Turquoise Discus',
+    bluetang: 'Regal Blue Tang',
+    yellowtang: 'Yellow Tang',
+    flameangel: 'Flame Angelfish',
+  };
+
+  function addSwimmer(parent, geo, species, cfg) {
+    const mesh = new THREE.Mesh(geo, makeSpeciesMaterial(species, rand(0, 6.28)));
+    mesh.scale.setScalar(cfg.scale);
+    mesh.castShadow = false;
+    parent.add(mesh);
+    const pos = new THREE.Vector3(cfg.x, cfg.y, cfg.z);
+    mesh.position.copy(pos);
+    swimmers.push({
+      mesh,
+      group: parent,
+      species,
+      label: SPECIES_LABEL[species] || 'Fish',
+      pos,
+      vel: new THREE.Vector3(cfg.vx || 0.35, 0, 0),
+      target: new THREE.Vector3(cfg.x + 2.2, cfg.y, cfg.z),
+      speed: cfg.speed,
+      turnRate: cfg.turnRate,
+      bounds: cfg.bounds,
+      yaw: cfg.yaw || 0,
+      pitch: 0,
+      wait: rand(0.8, 3.0),
+      bob: rand(0, 6.28),
+      bobAmp: cfg.bobAmp || 0.05,
+    });
+  }
+
+  // Freshwater preset 1: 3 pure Classic Silver-Striped Altum Angelfish
+  addSwimmer(freshAngelsGroup, angelGeo, 'angel', {
+    x: -3.2, y: 3.1, z: -0.2, scale: 1.06, speed: 0.45, turnRate: 1.45, yaw: 0.15,
+    bounds: { xMin: -5.4, xMax: 5.4, yMin: 2.0, yMax: 5.0, zMin: -2.4, zMax: 1.4 }, bobAmp: 0.06,
+  });
+  addSwimmer(freshAngelsGroup, angelGeo, 'angel', {
+    x: 3.1, y: 3.8, z: -1.0, scale: 0.92, speed: 0.42, turnRate: 1.35, yaw: Math.PI - 0.18,
+    bounds: { xMin: -5.4, xMax: 5.4, yMin: 2.1, yMax: 5.2, zMin: -2.4, zMax: 1.4 }, bobAmp: 0.05,
+  });
+  addSwimmer(freshAngelsGroup, angelGeo, 'angel', {
+    x: -0.5, y: 2.6, z: 0.5, scale: 0.84, speed: 0.44, turnRate: 1.4, yaw: 0.35,
+    bounds: { xMin: -5.0, xMax: 5.0, yMin: 1.9, yMax: 4.8, zMin: -2.0, zMax: 1.5 }, bobAmp: 0.05,
+  });
+
+  // Freshwater preset 2: Royal Turquoise Discus pair
+  addSwimmer(freshDiscusGroup, discusGeo, 'discus', {
+    x: -2.8, y: 3.3, z: 0.1, scale: 1.15, speed: 0.42, turnRate: 1.4, yaw: 0.1,
+    bounds: { xMin: -5.2, xMax: 5.2, yMin: 2.0, yMax: 5.0, zMin: -2.2, zMax: 1.5 }, bobAmp: 0.05,
+  });
+  addSwimmer(freshDiscusGroup, discusGeo, 'discus', {
+    x: 2.6, y: 3.0, z: -0.7, scale: 1.04, speed: 0.40, turnRate: 1.35, yaw: Math.PI - 0.15,
+    bounds: { xMin: -5.2, xMax: 5.2, yMin: 2.0, yMax: 5.0, zMin: -2.2, zMax: 1.5 }, bobAmp: 0.05,
+  });
+
+  // Freshwater preset 3: 3 vivid Sunset Gold & Calico Koi Angelfish
+  addSwimmer(freshKoiGroup, angelGeo, 'angel_koi', {
+    x: -3.0, y: 3.2, z: 0.0, scale: 1.08, speed: 0.45, turnRate: 1.45, yaw: 0.2,
+    bounds: { xMin: -5.4, xMax: 5.4, yMin: 2.0, yMax: 5.0, zMin: -2.4, zMax: 1.4 }, bobAmp: 0.06,
+  });
+  addSwimmer(freshKoiGroup, angelGeo, 'angel_koi', {
+    x: 2.8, y: 3.6, z: -0.8, scale: 0.94, speed: 0.42, turnRate: 1.4, yaw: Math.PI - 0.2,
+    bounds: { xMin: -5.4, xMax: 5.4, yMin: 2.1, yMax: 5.2, zMin: -2.4, zMax: 1.4 }, bobAmp: 0.05,
+  });
+  addSwimmer(freshKoiGroup, angelGeo, 'angel_koi', {
+    x: 0.2, y: 2.6, z: 0.4, scale: 0.88, speed: 0.43, turnRate: 1.4, yaw: 0.1,
+    bounds: { xMin: -5.0, xMax: 5.0, yMin: 1.9, yMax: 4.8, zMin: -2.0, zMax: 1.5 }, bobAmp: 0.05,
+  });
+
+  // Saltwater Reef: Regal Blue Tang, Yellow Tang & Flame Reef Angelfish (plus untouched Clownfish!)
+  addSwimmer(saltGroup, blueTangGeo, 'bluetang', {
+    x: -2.0, y: 3.8, z: -0.4, scale: 1.12, speed: 1.02, turnRate: 2.4, yaw: 0.1,
+    bounds: { xMin: -6.4, xMax: 6.4, yMin: 1.8, yMax: 6.2, zMin: -2.8, zMax: 1.6 }, bobAmp: 0.04,
+  });
+  addSwimmer(saltGroup, yellowTangGeo, 'yellowtang', {
+    x: 2.8, y: 2.7, z: 0.3, scale: 1.04, speed: 0.86, turnRate: 2.3, yaw: Math.PI,
+    bounds: { xMin: -6.0, xMax: 6.0, yMin: 1.6, yMax: 5.5, zMin: -2.5, zMax: 1.6 }, bobAmp: 0.05,
+  });
+  addSwimmer(saltGroup, flameGeo, 'flameangel', {
+    x: 0.6, y: 2.2, z: 0.8, scale: 0.96, speed: 0.72, turnRate: 2.2, yaw: Math.PI - 0.25,
+    bounds: { xMin: -5.4, xMax: 5.4, yMin: 1.5, yMax: 4.4, zMin: -2.2, zMax: 1.8 }, bobAmp: 0.045,
+  });
+
+  function syncVisibility() {
+    const salt = currentBiome === 'saltwater';
+    freshAngelsGroup.visible = showShowcase && !salt && currentFreshHero === 'angels';
+    freshDiscusGroup.visible = showShowcase && !salt && currentFreshHero === 'discus';
+    freshKoiGroup.visible = showShowcase && !salt && currentFreshHero === 'koi';
+    saltGroup.visible = showShowcase && salt;
+  }
+
+  const desired = new THREE.Vector3();
+  const up = new THREE.Vector3(0, 1, 0);
+  const qYaw = new THREE.Quaternion();
+  const qPitch = new THREE.Quaternion();
+  const rollAxis = new THREE.Vector3(0, 0, 1);
+
+  function wrapPI(a) {
+    while (a > Math.PI) a -= Math.PI * 2;
+    while (a < -Math.PI) a += Math.PI * 2;
+    return a;
+  }
+
+  function update(dt) {
+    for (const s of swimmers) {
+      if (!s.group.visible) continue;
+      s.wait -= dt;
+      s.bob += dt * 1.3;
+      const dist = s.pos.distanceTo(s.target);
+      if (dist < 0.7 || s.wait <= 0) {
+        const b = s.bounds;
+        const tx = rand(b.xMin, b.xMax);
+        const tz = rand(b.zMin, b.zMax);
+        const floor = ground(tx, tz) + 1.0;
+        s.target.set(tx, clamp(rand(b.yMin, b.yMax), floor, b.yMax), tz);
+        s.wait = rand(4.0, 9.0);
+      }
+
+      desired.subVectors(s.target, s.pos);
+      const d = desired.length();
+      if (d > 0.01) {
+        const wantSpeed = s.speed * clamp(d / 1.8, 0.22, 1.0);
+        desired.multiplyScalar(wantSpeed / d);
+        s.vel.lerp(desired, Math.min(1, dt * 1.6));
+      }
+      s.pos.addScaledVector(s.vel, dt);
+      const minFloor = ground(s.pos.x, s.pos.z) + 0.85;
+      if (s.pos.y < minFloor) { s.pos.y = minFloor; s.vel.y = Math.max(0, s.vel.y); }
+
+      const spd = s.vel.length();
+      if (spd > 0.04) {
+        const wantYaw = Math.atan2(-s.vel.z, s.vel.x);
+        const diff = wrapPI(wantYaw - s.yaw);
+        s.yaw = wrapPI(s.yaw + clamp(diff, -s.turnRate * dt, s.turnRate * dt));
+        const wantPitch = clamp(s.vel.y / spd, -0.38, 0.38) * 0.45;
+        s.pitch += (wantPitch - s.pitch) * Math.min(1, dt * 3.2);
+      }
+
+      qYaw.setFromAxisAngle(up, s.yaw);
+      qPitch.setFromAxisAngle(rollAxis, s.pitch);
+      s.mesh.quaternion.copy(qYaw).multiply(qPitch);
+      s.mesh.position.set(s.pos.x, s.pos.y + Math.sin(s.bob) * s.bobAmp, s.pos.z);
+    }
+  }
+
+  return {
+    setBiome(biome) {
+      currentBiome = biome === 'saltwater' ? 'saltwater' : 'freshwater';
+      syncVisibility();
+    },
+    setFreshStyle(style) {
+      currentFreshHero = ['angels', 'discus', 'koi', 'none'].includes(style) ? style : 'angels';
+      syncVisibility();
+    },
+    setShowcase(on) {
+      showShowcase = !!on;
+      syncVisibility();
+    },
+    swimmers,
+    update,
+    dispose() {
+      angelGeo.dispose();
+      discusGeo.dispose();
+      flameGeo.dispose();
+      blueTangGeo.dispose();
+      yellowTangGeo.dispose();
+      for (const s of swimmers) s.mesh.material.dispose();
+      scene.remove(freshAngelsGroup, freshDiscusGroup, freshKoiGroup, saltGroup);
+    },
+  };
+}
+
+return { createExtraFish };
+})();
+const { createTankBox } = (function () {
+
+/*
+ * Optional Rimless 3D Glass Aquarium Enclosure ("Rimless 3D Tank" mode).
+ *
+ * Wraps the underwater world in a sleek low-iron rimless glass cube with beveled
+ * edge highlights, sculpted substrate cross-section sand walls pressed against the
+ * four glass faces, a minimalist matte-charcoal cabinet stand, and a suspended
+ * anodized aluminum overhead LED bar whose diffuser follows the tank's daylight.
+ */
+
+function createTankBox(scene) {
+  const group = new THREE.Group();
+  group.name = 'Rimless 3D Tank Enclosure';
+  group.visible = false;
+  scene.add(group);
+
+  const W = 21.6;
+  const H = SURFACE_Y + 1.05;
+  const D = 11.2;
+  const ZC = -1.5;
+  const Y0 = -0.35;
+  const X_IN = W / 2 - 0.04;      // 10.76
+  const Z_FRONT = ZC + D / 2 - 0.04; // 4.06
+  const Z_BACK = ZC - D / 2 + 0.04;  // -7.06
+
+  // Sculpted substrate cross-section walls pressed right against the 4 glass panes
+  // so the sand bed is cleanly contained inside the rimless tank from every 360° angle.
+  const subMat = new THREE.MeshStandardMaterial({
+    color: new THREE.Color('#8e7f62'),
+    roughness: 0.94,
+    metalness: 0.0,
+    vertexColors: true,
+    side: THREE.DoubleSide,
+  });
+  function buildSubstrateSkirt() {
+    const pos = [], col = [], idx = [];
+    const topC = new THREE.Color('#c8beaa');
+    const botC = new THREE.Color('#5a5042');
+    const c = new THREE.Color();
+    function addEdge(x0, z0, x1, z1, segs) {
+      const start = pos.length / 3;
+      for (let i = 0; i <= segs; i++) {
+        const t = i / segs;
+        const x = x0 + (x1 - x0) * t;
+        const z = z0 + (z1 - z0) * t;
+        const topY = Math.max(Y0 + 0.06, groundHeight(x, z) + 0.01);
+        // Subtle organic strata variation along the glass cross-section
+        const grain = 0.94 + 0.12 * Math.sin(x * 3.7 + z * 4.1);
+        c.copy(topC).multiplyScalar(grain);
+        pos.push(x, topY, z);
+        col.push(c.r, c.g, c.b);
+        c.copy(botC).multiplyScalar(grain);
+        pos.push(x, Y0, z);
+        col.push(c.r, c.g, c.b);
+        if (i < segs) {
+          const k = start + i * 2;
+          idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2);
+        }
+      }
+    }
+    addEdge(-X_IN, Z_FRONT, X_IN, Z_FRONT, 64); // front glass
+    addEdge(X_IN, Z_FRONT, X_IN, Z_BACK, 36);   // right glass
+    addEdge(X_IN, Z_BACK, -X_IN, Z_BACK, 64);   // back glass
+    addEdge(-X_IN, Z_BACK, -X_IN, Z_FRONT, 36); // left glass
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    const mesh = new THREE.Mesh(g, subMat);
+    mesh.receiveShadow = true;
+    return mesh;
+  }
+  group.add(buildSubstrateSkirt());
+
+  // Subtle dark floor panel under the substrate so the bottom of the tank is solid from below
+  const floorPane = new THREE.Mesh(
+    new THREE.PlaneGeometry(W, D),
+    new THREE.MeshStandardMaterial({ color: '#1a1d20', roughness: 0.95, side: THREE.DoubleSide }),
+  );
+  floorPane.rotation.x = -Math.PI / 2;
+  floorPane.position.set(0, Y0 + 0.005, ZC);
+  group.add(floorPane);
+
+  // Low-iron glass panes (front, left, right) — ultra-subtle Fresnel tint so fish stay crisp
+  const glassMat = new THREE.MeshPhysicalMaterial({
+    color: new THREE.Color('#d8f4ff'),
+    roughness: 0.06,
+    metalness: 0.02,
+    transmission: 0,
+    transparent: true,
+    opacity: 0.065,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+
+  // Subtle backlit ADA frosted-glass glow on the inside of the rear glass (FrontSide so 360° back-orbit sees cleanly inside)
+  const backGlowMat = new THREE.MeshBasicMaterial({
+    color: new THREE.Color('#28688c'),
+    transparent: true,
+    opacity: 0.34,
+    depthWrite: false,
+    side: THREE.FrontSide,
+  });
+  const backGlow = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.06, H - 0.06), backGlowMat);
+  backGlow.position.set(0, Y0 + H / 2, ZC - D / 2 + 0.02);
+  group.add(backGlow);
+
+  // Front, back, left, and right glass panels (complete 360° enclosure)
+  const frontPane = new THREE.Mesh(new THREE.PlaneGeometry(W, H), glassMat);
+  frontPane.position.set(0, Y0 + H / 2, ZC + D / 2);
+  group.add(frontPane);
+
+  const backPane = new THREE.Mesh(new THREE.PlaneGeometry(W, H), glassMat);
+  backPane.rotation.y = Math.PI;
+  backPane.position.set(0, Y0 + H / 2, ZC - D / 2);
+  group.add(backPane);
+
+  const sideGeo = new THREE.PlaneGeometry(D, H);
+  const leftPane = new THREE.Mesh(sideGeo, glassMat);
+  leftPane.rotation.y = Math.PI / 2;
+  leftPane.position.set(-W / 2, Y0 + H / 2, ZC);
+  group.add(leftPane);
+
+  const rightPane = new THREE.Mesh(sideGeo, glassMat);
+  rightPane.rotation.y = -Math.PI / 2;
+  rightPane.position.set(W / 2, Y0 + H / 2, ZC);
+  group.add(rightPane);
+
+  // Crisp low-iron glass rim & vertical silicone edge highlights
+  const edgeGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(W, H, D));
+  const edgeMat = new THREE.LineBasicMaterial({
+    color: new THREE.Color('#9be0f4'),
+    transparent: true,
+    opacity: 0.34,
+  });
+  const edges = new THREE.LineSegments(edgeGeo, edgeMat);
+  edges.position.set(0, Y0 + H / 2, ZC);
+  group.add(edges);
+
+  // Minimalist dark-slate aquarium base rim & cabinet stand
+  const standMat = new THREE.MeshStandardMaterial({
+    color: new THREE.Color('#111820'),
+    roughness: 0.72,
+    metalness: 0.12,
+  });
+  const baseTrim = new THREE.Mesh(new THREE.BoxGeometry(W + 0.32, 0.38, D + 0.32), standMat);
+  baseTrim.position.set(0, Y0 - 0.19, ZC);
+  group.add(baseTrim);
+
+  const cabinet = new THREE.Mesh(new THREE.BoxGeometry(W - 0.2, 8.5, D - 0.2), standMat);
+  cabinet.position.set(0, Y0 - 4.62, ZC);
+  group.add(cabinet);
+
+  // Sleek suspended anodized-aluminum overhead LED light bar
+  const barY = SURFACE_Y + 2.35;
+  const barMat = new THREE.MeshStandardMaterial({
+    color: new THREE.Color('#202830'),
+    roughness: 0.35,
+    metalness: 0.78,
+  });
+  const ledHousing = new THREE.Mesh(new THREE.BoxGeometry(W * 0.76, 0.24, 1.35), barMat);
+  ledHousing.position.set(0, barY, ZC + 0.6);
+  group.add(ledHousing);
+
+  const diffuserMat = new THREE.MeshBasicMaterial({
+    color: new THREE.Color('#eaf8ff'),
+  });
+  const diffuser = new THREE.Mesh(new THREE.PlaneGeometry(W * 0.72, 1.0), diffuserMat);
+  diffuser.rotation.x = Math.PI / 2;
+  diffuser.position.set(0, barY - 0.125, ZC + 0.6);
+  group.add(diffuser);
+
+  // Twin slender steel suspension cables rising from the LED bar
+  const wireMat = new THREE.MeshStandardMaterial({ color: '#7e8c96', metalness: 0.85, roughness: 0.25 });
+  const wireGeo = new THREE.CylinderGeometry(0.022, 0.022, 9, 6);
+  for (const sx of [-W * 0.31, W * 0.31]) {
+    const wire = new THREE.Mesh(wireGeo, wireMat);
+    wire.position.set(sx, barY + 4.5, ZC + 0.6);
+    group.add(wire);
+  }
+
+  return {
+    group,
+    setVisible(v) { group.visible = !!v; },
+    setBiome(biome) {
+      subMat.color.set(biome === 'saltwater' ? '#d8d2c2' : '#8e7f62');
+      backGlowMat.color.set(biome === 'saltwater' ? '#1264a4' : '#286c8e');
+    },
+    update(s) {
+      if (!group.visible) return;
+      diffuserMat.color.copy(s.keyC).multiplyScalar(0.55 + 0.55 * Math.min(1, s.keyI / 4.2));
+      backGlowMat.opacity = 0.24 + 0.16 * Math.min(1, s.keyI / 4.5);
+    },
+    dispose() {
+      group.traverse((o) => {
+        if (o.geometry) o.geometry.dispose();
+        if (o.material) o.material.dispose();
+      });
+      scene.remove(group);
+    },
+  };
+}
+
+return { createTankBox };
 })();
 /**
  * Aqua Clock V2 — live aquascape
@@ -6131,7 +8019,7 @@ const BOUNDS = { x: 6.2, yMin: 1.5, yMax: 8.4, zMin: -3.6, zMax: 2.4 };
  * margin, held inside the water (below the surface, above the sand) and inside a cap on the width.
  * The camera is set by the scene (see updateShoalView); until then the old box is used.
  */
-const SHOAL = { ready: false, camY: 4.65, camZ: 20.5, kx: 0, kyTop: 0, kyBot: 0, xCap: 12, yFloor: 0.9, yCeil: 9.3, marginX: 0.6, marginY: 0.5 };
+const SHOAL = { ready: false, camY: 4.65, camZ: 20.5, kx: 0, kyTop: 0, kyBot: 0, xCap: 9.4, yFloor: 1.0, yCeil: 8.75, marginX: 0.6, marginY: 0.5 };
 const SHOAL_LIMITS = { x: BOUNDS.x, yMin: BOUNDS.yMin, yMax: BOUNDS.yMax };
 function shoalLimits(z) {
   const L = SHOAL_LIMITS;
@@ -6779,27 +8667,31 @@ function clockAssignments(date, view, fish) {
   const portrait = view.width / fullHeight < 0.9;
   let w, h, gap;
   const place = [];   // per digit: [left edge, top edge]
+  const MAX_TOP_Y = 8.65;
+  const MIN_BOT_Y = 1.85;
+  const MAX_SPAN_Y = MAX_TOP_Y - MIN_BOT_Y; // 6.80 units strictly submerged below SURFACE_Y = 10
   if (portrait) {
     w = (view.width * 0.64) / (2 + 0.44);
-    h = Math.min(w * 1.6, (fullHeight * 0.62) / 2.32, (view.maxDigitHeight ?? Infinity) / 2.32);
+    h = Math.min(w * 1.6, (fullHeight * 0.60) / 2.32, (view.maxDigitHeight ?? Infinity) / 2.32, MAX_SPAN_Y / 2.32);
     w = Math.min(w, h / 1.35);   // never much squatter than a digit should be
     gap = w * 0.44;
     const rowGap = h * 0.32;
+    const totalH = 2 * h + rowGap;
     // shifted left, so the air stone's plume has the right-hand side to itself
     const startX = -(2 * w + gap) / 2 - view.width * 0.08;
-    const top = view.centerY + (2 * h + rowGap) / 2;
+    const top = clamp(view.centerY + totalH / 2, MIN_BOT_Y + totalH, MAX_TOP_Y);
     for (let d = 0; d < 4; d++) place.push([startX + (d & 1) * (w + gap), top - (d >> 1) * (h + rowGap)]);
   } else {
     const usable = view.width * 0.62;
     w = usable / (4 + 2 * 0.44 + 0.75);
-    h = Math.min(view.height * 0.5, w * 1.6, view.maxDigitHeight ?? Infinity);
+    h = Math.min(view.height * 0.5, w * 1.6, view.maxDigitHeight ?? Infinity, MAX_SPAN_Y * 0.72);
     w = Math.min(w, h / 1.35);   // never much squatter than a digit should be
     gap = w * 0.44;
     const groupGap = w * 0.75;
     const total = 4 * w + 2 * gap + groupGap;
     // a little left of centre, so the air stone's plume has the right-hand side to itself
     const startX = -total / 2 - view.width * 0.03;
-    const topY0 = view.centerY + h / 2;
+    const topY0 = clamp(view.centerY + h / 2, MIN_BOT_Y + h, MAX_TOP_Y);
     for (let d = 0; d < 4; d++) place.push([startX + d * (w + gap) + (d >= 2 ? groupGap - gap : 0), topY0]);
   }
 
@@ -6891,7 +8783,7 @@ const STEER = {
 function steerShoal(fish, assignments, ctx) {
   const {
     dt, clockMode = false, pellets = [], pointer = null, pointerActive = false,
-    obstacles = [],
+    obstacles = [], startle = null,
   } = ctx;
   const {desired, offset, separation} = STEER;
   const damping = Math.pow(0.88, dt * 60);
@@ -6919,6 +8811,9 @@ function steerShoal(fish, assignments, ctx) {
       const stationSpeed = f.velocity.length();
       if (stationSpeed > 2.9) f.velocity.multiplyScalar(2.9 / stationSpeed);
       f.position.addScaledVector(f.velocity, dt);
+      f.position.x = clamp(f.position.x, -9.8, 9.8);
+      f.position.y = clamp(f.position.y, 1.0, 8.85);
+      f.position.z = clamp(f.position.z, -6.2, 3.4);
       f.roll -= f.roll * Math.min(1, dt * 3);
       continue;
     }
@@ -6992,6 +8887,16 @@ function steerShoal(fish, assignments, ctx) {
       }
     }
 
+    // glass-tap startle wave: nearby tetras dart briefly outward before regrouping
+    if (startle && startle.strength > 0.02) {
+      const d = f.position.distanceTo(startle.pos);
+      if (d < 4.2 && d > 0.01) {
+        offset.copy(f.position).sub(startle.pos).normalize()
+          .multiplyScalar((4.2 - d) * 1.9 * startle.strength);
+        desired.add(offset);
+      }
+    }
+
     // Rocks and wood push back before contact. Their environment hands back a
     // sphere list for exactly this; without it fish swim through the hardscape.
     for (const obstacle of obstacles) {
@@ -7018,6 +8923,10 @@ function steerShoal(fish, assignments, ctx) {
     const speed = f.velocity.length();
     if (speed > 1.0) f.velocity.multiplyScalar(1.0 / speed);
     f.position.addScaledVector(f.velocity, dt);
+    // Keep every shoal fish strictly submerged inside the tank walls & below the water surface
+    f.position.x = clamp(f.position.x, -9.8, 9.8);
+    f.position.y = clamp(f.position.y, 1.0, 8.85);
+    f.position.z = clamp(f.position.z, -6.2, 3.4);
 
     // bank into the turn
     const turnRate = (f.velocity.x - previousX) / Math.max(dt, 0.0001);
@@ -7119,7 +9028,7 @@ async function createRiverscape(canvas, options = {}) {
   scene.background = new THREE.Color('#0a2a42');
   scene.fog = new THREE.FogExp2('#1f5878', 0.024);
 
-  const camera = new THREE.PerspectiveCamera(25.8, 16 / 9, 0.2, 70);
+  const camera = new THREE.PerspectiveCamera(25.8, 16 / 9, 0.2, 110);
   camera.position.set(0, 4.65, 20.5);
   camera.lookAt(0, 4.15, 0);
 
@@ -7132,13 +9041,15 @@ async function createRiverscape(canvas, options = {}) {
   key.position.set(-3, 11.5, 4.4);
   key.target.position.set(0, 1, 0);
   key.castShadow = !lite;
-  key.shadow.mapSize.set(lite ? 512 : 1024, lite ? 512 : 1024);
+  // Crisp 2048x2048 soft shadows on Rich (Mac & modern iOS), 512 on Lite
+  const shadowRes = lite ? 512 : 2048;
+  key.shadow.mapSize.set(shadowRes, shadowRes);
   Object.assign(key.shadow.camera, {
-    left: -12, right: 12, top: 14, bottom: -10, near: 1, far: 27,
+    left: -12, right: 12, top: 14, bottom: -10, near: 1, far: 28,
   });
-  key.shadow.bias = -0.00012;
-  key.shadow.normalBias = 0.018;
-  key.shadow.radius = 3 * 1024 / 4096;
+  key.shadow.bias = -0.0001;
+  key.shadow.normalBias = 0.016;
+  key.shadow.radius = 2.6;
   key.shadow.camera.updateProjectionMatrix();
   scene.add(key, key.target);
 
@@ -7170,9 +9081,30 @@ async function createRiverscape(canvas, options = {}) {
     strip.material.dispose();
   }
 
+  const backboardMat = new THREE.MeshStandardMaterial({ color: 0x2a6688, roughness: 1 });
+  backboardMat.customProgramCacheKey = () => 'backboard-gradient';
+  backboardMat.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec2 vBackUv;')
+      .replace('#include <uv_vertex>', '#include <uv_vertex>\nvBackUv = uv;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec2 vBackUv;')
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+         // Soft backlit aquascape gradient: brighter cyan-aqua near the upper center
+         // where the overhead light enters, deepening toward the bottom corners so the
+         // horizon melts smoothly into underwater depth.
+         float vGrad = smoothstep(0.08, 0.92, vBackUv.y);
+         float radial = 1.0 - smoothstep(0.0, 0.78, length((vBackUv - vec2(0.5, 0.72)) * vec2(1.15, 1.35)));
+         vec3 deepTint = diffuseColor.rgb * vec3(0.46, 0.58, 0.72);
+         vec3 brightTint = diffuseColor.rgb * vec3(1.18, 1.26, 1.28) + vec3(0.015, 0.045, 0.065);
+         diffuseColor.rgb = mix(deepTint, brightTint, clamp(vGrad * 0.68 + radial * 0.42, 0.0, 1.0));`,
+      );
+  };
   const backboard = new THREE.Mesh(
     new THREE.PlaneGeometry(44, 24),
-    new THREE.MeshStandardMaterial({ color: 0x2a6688, roughness: 1 }),
+    backboardMat,
   );
   backboard.position.set(0, 7, -7.2);
   // No shadows on the back panel: the planting's shadows fell on it as long dark smudges,
@@ -7184,9 +9116,16 @@ async function createRiverscape(canvas, options = {}) {
   // Substrate, stones, driftwood, moss, thickets and suspended matter, all
   // theirs. This is the part that was never going to come right by hand.
 
-  const { obstacles } = await createEnvironment(scene);
+  const { obstacles, sandMaterial, rockMaterial, woodMeshes } = await createEnvironment(scene);
+  const freshSandColor = sandMaterial.color.clone();
+  const saltSandColor = new THREE.Color('#f4f0e4'); // bright aragonite coral sand
+  const freshRockColor = rockMaterial.color.clone();
+  const saltRockColor = new THREE.Color('#847a8c'); // coralline-tinted live rock
   const plants = createPlants(scene, { animatedShadows: !reducedMotion });
   createParticles(scene, { thickets: plants.thickets });
+  const reef = createReef(scene, { ground: groundHeight, rockMaterial });
+  const extraFish = createExtraFish(scene, { ground: groundHeight });
+  const tankBox = createTankBox(scene);
 
   /* -- our fittings --------------------------------------------------- */
 
@@ -7278,13 +9217,70 @@ async function createRiverscape(canvas, options = {}) {
   // viewport and moved whenever the screen changes shape.
   const STONE = { x: 6.5, z: 2.0, yaw: 0.28, length: 1.1, radius: 0.23, y: 0 };
   const stoneObstacle = { center: new THREE.Vector3(), radius: 0.7 }; // the air stone, for the shrimp to walk round
-  const stoneMaterial = new THREE.MeshStandardMaterial({ color: '#b4bbb3', roughness: 0.96, metalness: 0 });
+  // Procedural porous mineral texture + bump map so the air stone reads as real sintered stone, not a smooth cylinder.
+  function makeAirStoneTextures() {
+    const c = document.createElement('canvas');
+    c.width = c.height = 128;
+    const ctx = c.getContext('2d');
+    const img = ctx.createImageData(128, 128);
+    let s = 4219;
+    const rnd = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+    for (let i = 0; i < img.data.length; i += 4) {
+      const py = Math.floor((i / 4) / 128) / 128;
+      const pore = rnd() < 0.18 ? -38 : (rnd() - 0.5) * 30;
+      const moss = py > 0.72 ? (py - 0.72) * 55 : 0;
+      const base = 158 + pore;
+      img.data[i] = clamp(base - moss * 0.45, 50, 220);
+      img.data[i + 1] = clamp(base + 5 + moss * 0.15, 55, 225);
+      img.data[i + 2] = clamp(base + 4 - moss * 0.6, 50, 220);
+      img.data[i + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+    const map = new THREE.CanvasTexture(c);
+    map.wrapS = map.wrapT = THREE.RepeatWrapping;
+    map.repeat.set(2, 1);
+    map.colorSpace = THREE.SRGBColorSpace;
+    return map;
+  }
+  const stoneTex = makeAirStoneTextures();
+  const stoneMaterial = new THREE.MeshStandardMaterial({
+    color: '#c2cac4',
+    map: stoneTex,
+    bumpMap: stoneTex,
+    bumpScale: 0.035,
+    roughness: 0.96,
+    metalness: 0,
+  });
   stoneMaterial.onBeforeCompile = (shader) => waterLitShader(shader);
   stoneMaterial.customProgramCacheKey = () => 'airstone';
-  const stoneMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.23, STONE.length, 14), stoneMaterial);
+  const stoneGroup = new THREE.Group();
+  const stoneMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.22, STONE.length, 16), stoneMaterial);
   stoneMesh.rotation.z = Math.PI / 2;
   stoneMesh.rotation.y = STONE.yaw;
-  scene.add(stoneMesh);
+  stoneGroup.add(stoneMesh);
+  // Subtle dark grey cap on one end + 4 small pebbles nestled around its base
+  const capMat = new THREE.MeshStandardMaterial({ color: '#4c585c', roughness: 0.75 });
+  capMat.onBeforeCompile = (shader) => waterLitShader(shader);
+  const stoneCap = new THREE.Mesh(new THREE.CylinderGeometry(0.195, 0.205, 0.12, 14), capMat);
+  stoneCap.rotation.z = Math.PI / 2;
+  stoneCap.rotation.y = STONE.yaw;
+  stoneCap.position.set(Math.cos(STONE.yaw) * (STONE.length * 0.52), 0, -Math.sin(STONE.yaw) * (STONE.length * 0.52));
+  stoneGroup.add(stoneCap);
+  const pebbleMat = new THREE.MeshStandardMaterial({ color: '#58605c', roughness: 0.9 });
+  pebbleMat.onBeforeCompile = (shader) => waterLitShader(shader);
+  const pebbleGeo = new THREE.DodecahedronGeometry(0.12, 1);
+  for (const [px, py, pz, sx, sy, sz] of [
+    [-0.42, -0.05, 0.24, 1.1, 0.55, 0.9],
+    [0.18, -0.06, 0.27, 0.85, 0.5, 0.75],
+    [0.52, -0.04, -0.18, 1.0, 0.6, 0.85],
+    [-0.15, -0.05, -0.25, 0.9, 0.5, 0.8],
+  ]) {
+    const p = new THREE.Mesh(pebbleGeo, pebbleMat);
+    p.position.set(px, py, pz);
+    p.scale.set(sx, sy, sz);
+    stoneGroup.add(p);
+  }
+  scene.add(stoneGroup);
 
   function placeStone() {
     const aspect = camera.aspect || 16 / 9;
@@ -7314,7 +9310,7 @@ async function createRiverscape(canvas, options = {}) {
     // half-buried: sit a little below the lowest ground under either end
     const ax = Math.cos(STONE.yaw) * STONE.length * 0.5, az = -Math.sin(STONE.yaw) * STONE.length * 0.5;
     STONE.y = Math.min(BED(STONE.x, STONE.z), BED(STONE.x + ax, STONE.z + az), BED(STONE.x - ax, STONE.z - az)) - 0.09;
-    stoneMesh.position.set(STONE.x, STONE.y, STONE.z);
+    stoneGroup.position.set(STONE.x, STONE.y, STONE.z);
     stoneObstacle.center.set(STONE.x, STONE.y, STONE.z); // the shrimp walk round it
   }
   placeStone();
@@ -7355,7 +9351,7 @@ async function createRiverscape(canvas, options = {}) {
   // seen from below, and the beams that come down through it.
   const daylight = createDaylight({ scene, renderer, hemi, key, fill, back, backboard, lite });
   const waterSurface = createSurface(scene, { lite });
-  waterSurface.mesh.visible = false;   // off by default; ?surface=on shows the rippled underside of the water
+  waterSurface.mesh.visible = true;    // shimmering underside water meniscus at the top edge of the tank
   const shafts = createShafts(scene, { lite });
 
   // The sand the shrimp may walk on: from the back of the front stones to where the bottom of
@@ -7400,7 +9396,13 @@ async function createRiverscape(canvas, options = {}) {
   // stones, and still hover, browse and bolt for it when something comes close.
 
   const HOST = new THREE.Vector3(-5.1, BED(-5.1, 1.6) + 0.25, 1.6);
-  const swayUniforms = { uTime: { value: 0 } };
+  const swayUniforms = {
+    uTime: { value: 0 },
+    uNeonNight: { value: 0 },
+    uClockBoost: { value: 0 },
+    uSaltwater: { value: 0 },
+    uShoalStyle: { value: 0 },
+  };
 
   /* -- the shoal ------------------------------------------------------- */
 
@@ -7425,6 +9427,10 @@ async function createRiverscape(canvas, options = {}) {
       });
 
       shader.uniforms.uTime = swayUniforms.uTime;
+      shader.uniforms.uNeonNight = swayUniforms.uNeonNight;
+      shader.uniforms.uClockBoost = swayUniforms.uClockBoost;
+      shader.uniforms.uSaltwater = swayUniforms.uSaltwater;
+      shader.uniforms.uShoalStyle = swayUniforms.uShoalStyle;
       const clown = livery === 'clown';
       const define = clown ? '#define FISH_CLOWN\n' : '';
 
@@ -7464,11 +9470,12 @@ async function createRiverscape(canvas, options = {}) {
                transformed.z += wave * 0.010 * aFlutter;
              }
            #else
-             float tailWeight = smoothstep(0.16, -0.30, position.x);
-             float wave = sin(position.x * 12.0 + beat);
-             transformed.z += wave * 0.050 * tailWeight;
-             transformed.z += wave * 0.038 * aFlutter;
-             transformed.z -= sin(beat) * 0.008 * smoothstep(0.10, 0.35, position.x);
+             // Authentic lively carangiform S-wave propulsion: travelling body wave from mid-body into caudal tail + counter-yaw at head
+             float tailWeight = pow(smoothstep(0.22, -0.32, position.x), 1.2);
+             float wave = sin(position.x * 13.5 + beat);
+             transformed.z += wave * 0.115 * tailWeight;
+             transformed.z += wave * 0.075 * aFlutter;
+             transformed.z -= sin(beat - 0.55) * 0.018 * smoothstep(0.08, 0.35, position.x);
            #endif`,
         );
 
@@ -7480,6 +9487,10 @@ async function createRiverscape(canvas, options = {}) {
            varying float vFishPart;
            varying vec2 vFishUV;
            varying vec3 vSkinPoint;
+           uniform float uNeonNight;
+           uniform float uClockBoost;
+           uniform float uSaltwater;
+           uniform float uShoalStyle;
            vec3 gFishThrough = vec3(0.0);
            const vec3 FISH_ABSORPTION = vec3(${MUSCLE_ABSORPTION.map((v) => v.toFixed(1)).join(', ')});
            const vec3 FISH_FIN_PIGMENT = vec3(${FIN_PIGMENT_DENSITY.map((v) => v.toFixed(2)).join(', ')});
@@ -7523,6 +9534,75 @@ async function createRiverscape(canvas, options = {}) {
                  smoothstep(0.96, 1.0, p) * 0.5);
              }
            #endif
+           #ifndef FISH_CLOWN
+             if (vFishPart < 0.5) {
+               float sx = vSkinPoint.x;
+               float sy = clamp((vSkinPoint.y + 0.10) / 0.19, 0.0, 1.0);
+               if (uShoalStyle > 0.5 && uShoalStyle < 1.5) {
+                 // 1: Cardinal Tetra — blazing full-length ruby belly + electric cyan dorsal stripe
+                 vec3 belly = mix(vec3(0.96, 0.06, 0.05), vec3(0.72, 0.04, 0.04), smoothstep(0.0, 0.45, sy));
+                 vec3 backC = vec3(0.05, 0.09, 0.12);
+                 vec3 c = mix(belly, backC, smoothstep(0.55, 0.90, sy));
+                 float stripe = exp(-pow((sy - 0.62) / 0.11, 2.0)) * smoothstep(-0.27, -0.18, sx) * (1.0 - smoothstep(0.24, 0.33, sx));
+                 c = mix(c, vec3(0.06, 0.88, 1.25), stripe);
+                 diffuseColor.rgb = c;
+               } else if (uShoalStyle >= 1.5 && uShoalStyle < 2.5) {
+                 // 2: Ember & Gold Tetra — warm translucent tangerine-amber glow with golden dorsal edge
+                 vec3 c = mix(vec3(1.0, 0.62, 0.14), vec3(0.95, 0.24, 0.03), smoothstep(0.18, 0.72, sy));
+                 c = mix(c, vec3(0.55, 0.16, 0.03), smoothstep(0.78, 1.0, sy));
+                 float sheen = exp(-pow((sy - 0.58) / 0.12, 2.0));
+                 c = mix(c, vec3(1.0, 0.84, 0.24), sheen * 0.48);
+                 diffuseColor.rgb = c;
+               } else if (uShoalStyle >= 2.5 && uShoalStyle < 3.5) {
+                 // 3: Lyretail Reef Anthias (Saltwater default) — vivid sunset tangerine-orange, coral-magenta flank, golden tail
+                 vec3 coral = vec3(1.0, 0.34, 0.06);
+                 vec3 magenta = vec3(0.98, 0.16, 0.44);
+                 vec3 gold = vec3(1.0, 0.78, 0.10);
+                 vec3 c = mix(vec3(1.0, 0.74, 0.46), coral, smoothstep(0.10, 0.52, sy));
+                 c = mix(c, magenta, smoothstep(0.54, 0.94, sy) * 0.75);
+                 float tailGold = smoothstep(-0.08, -0.26, sx);
+                 c = mix(c, gold, tailGold * 0.75);
+                 float cheekStripe = exp(-pow((sy - 0.46) / 0.075, 2.0)) * smoothstep(0.08, 0.24, sx);
+                 c = mix(c, vec3(1.0, 0.32, 0.68), cheekStripe * 0.7);
+                 diffuseColor.rgb = c;
+               } else if (uShoalStyle >= 3.5 && uShoalStyle < 4.5) {
+                 // 4: Yellowtail Damselfish — electric sapphire-cobalt body with blazing sunshine-yellow tail
+                 vec3 sapphire = mix(vec3(0.04, 0.28, 1.0), vec3(0.015, 0.10, 0.62), smoothstep(0.55, 1.0, sy));
+                 vec3 yellow = vec3(1.0, 0.90, 0.04);
+                 float tailCut = smoothstep(-0.04, -0.14, sx);
+                 diffuseColor.rgb = mix(sapphire, yellow, tailCut);
+               } else if (uShoalStyle >= 4.5) {
+                 // 5: Royal Gramma — vivid royal violet-magenta front fading into glowing sunshine gold rear
+                 vec3 violet = mix(vec3(0.54, 0.06, 0.78), vec3(0.84, 0.10, 0.62), smoothstep(0.15, 0.75, sy));
+                 vec3 gold = mix(vec3(1.0, 0.84, 0.06), vec3(1.0, 0.68, 0.02), smoothstep(0.45, 0.95, sy));
+                 float split = smoothstep(0.04, -0.08, sx);
+                 diffuseColor.rgb = mix(violet, gold, split);
+               }
+               // Crisp fragment-painted glossy eye with catchlight for every shoal species
+               float sOrbit = length((vSkinPoint.xy - vec2(0.272, 0.012)) / 0.038);
+               if (sOrbit < 1.0 && abs(vSkinPoint.z) > 0.008) {
+                 vec3 sIris = uShoalStyle >= 2.5
+                   ? vec3(0.95, 0.56, 0.14)
+                   : vec3(0.24, 0.82, 0.92);
+                 diffuseColor.rgb = mix(sIris, diffuseColor.rgb, smoothstep(0.80, 1.0, sOrbit));
+                 diffuseColor.rgb = mix(vec3(0.012, 0.014, 0.018), diffuseColor.rgb, smoothstep(0.32, 0.56, sOrbit));
+                 float sGlint = 1.0 - smoothstep(0.0, 0.28, length((vSkinPoint.xy - vec2(0.282, 0.022)) / 0.038));
+                 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0, 1.0, 0.98), sGlint * 0.88);
+               }
+             } else {
+               // Species-matched translucent fins for non-clown shoal fish
+               float fp = clamp(vFishUV.y, 0.0, 1.0);
+               if (uShoalStyle >= 2.5 && uShoalStyle < 3.5) {
+                 diffuseColor.rgb = mix(vec3(1.0, 0.44, 0.12), vec3(1.0, 0.84, 0.24), smoothstep(0.2, 0.95, fp));
+               } else if (uShoalStyle >= 3.5 && uShoalStyle < 4.5) {
+                 diffuseColor.rgb = mix(vec3(0.08, 0.34, 0.95), vec3(1.0, 0.90, 0.12), smoothstep(0.15, 0.85, fp));
+               } else if (uShoalStyle >= 4.5) {
+                 diffuseColor.rgb = mix(vec3(0.96, 0.72, 0.08), vec3(1.0, 0.92, 0.32), smoothstep(0.2, 0.95, fp));
+               } else if (uShoalStyle >= 1.5 && uShoalStyle < 2.5) {
+                 diffuseColor.rgb = mix(vec3(0.98, 0.42, 0.08), vec3(1.0, 0.78, 0.35), smoothstep(0.2, 0.95, fp));
+               }
+             }
+           #endif
            if (vFishPart < 0.5) {
              vec2 grid = vec2(vFishUV.y * ${SCALE_ROWS[0].toFixed(1)}, vFishUV.x * ${SCALE_ROWS[1].toFixed(1)});
              grid.y += 0.11 * sin(grid.x * 0.62 + 1.3);
@@ -7532,6 +9612,47 @@ async function createRiverscape(canvas, options = {}) {
              float dome = 1.0 - smoothstep(0.15, 0.55, length(cell * vec2(0.9, 1.0)));
              diffuseColor.rgb *= 1.0 + dome * (0.42 - cell.x * 0.85) * fade * 0.4;
            }`,
+        )
+        .replace(
+          '#include <emissivemap_fragment>',
+          `#include <emissivemap_fragment>
+           #ifndef FISH_CLOWN
+             if (vFishPart < 0.5) {
+               vec3 vDir = normalize(vViewPosition);
+               float ndv = abs(dot(normalize(vNormal), vDir));
+               if (uShoalStyle >= 2.5 && uShoalStyle < 3.5) {
+                 // Lyretail Reef Anthias: luminous sunset coral-gold iridescence that pops vividly against deep blue reef water
+                 vec3 irid = mix(vec3(1.0, 0.22, 0.46), vec3(1.0, 0.62, 0.14), pow(ndv, 0.65));
+                 float lift = 0.22 + uNeonNight * 0.36 + uClockBoost * 0.42;
+                 totalEmissiveRadiance += irid * lift;
+               } else if (uShoalStyle >= 3.5 && uShoalStyle < 4.5) {
+                 // Yellowtail Damselfish: electric sapphire sheen + glowing lemon tail pop
+                 float isTail = smoothstep(-0.04, -0.14, vSkinPoint.x);
+                 vec3 irid = mix(vec3(0.08, 0.44, 1.35), vec3(1.0, 0.92, 0.12), isTail);
+                 float lift = 0.24 + uNeonNight * 0.40 + uClockBoost * 0.44;
+                 totalEmissiveRadiance += irid * lift;
+               } else if (uShoalStyle >= 4.5) {
+                 // Royal Gramma: jewel violet-gold luminescence
+                 float isBack = smoothstep(0.04, -0.08, vSkinPoint.x);
+                 vec3 irid = mix(vec3(0.86, 0.14, 0.95), vec3(1.0, 0.84, 0.10), isBack);
+                 float lift = 0.22 + uNeonNight * 0.38 + uClockBoost * 0.42;
+                 totalEmissiveRadiance += irid * lift;
+               } else if (uShoalStyle >= 1.5 && uShoalStyle < 2.5) {
+                 // Ember & Gold Tetra: warm glowing amber-tangerine shimmer
+                 vec3 irid = mix(vec3(1.0, 0.34, 0.06), vec3(1.0, 0.78, 0.20), pow(ndv, 0.7));
+                 float lift = 0.20 + uNeonNight * 0.36 + uClockBoost * 0.38;
+                 totalEmissiveRadiance += irid * lift;
+               } else {
+                 // Neon & Cardinal Tetra: structural cyan-blue iridescence + crimson pop
+                 float neonMask = clamp((diffuseColor.b - diffuseColor.r) * 1.15 - 0.25, 0.0, 1.0);
+                 float redMask = clamp((diffuseColor.r - diffuseColor.b) * 1.35 - 0.22, 0.0, 1.0);
+                 vec3 irid = mix(vec3(0.08, 0.42, 1.35), vec3(0.10, 1.05, 1.35), pow(ndv, 0.65));
+                 float lift = 0.24 + uNeonNight * 0.52 + uClockBoost * 0.32;
+                 totalEmissiveRadiance += irid * neonMask * lift;
+                 totalEmissiveRadiance += vec3(0.95, 0.10, 0.06) * redMask * (0.12 + uNeonNight * 0.18 + uClockBoost * 0.14);
+               }
+             }
+           #endif`,
         )
         .replace(
           '#include <lights_fragment_begin>',
@@ -7566,7 +9687,11 @@ async function createRiverscape(canvas, options = {}) {
 
   // The most fish there can be, in the pool; how many are showing is `fish.length` (see setFishCount).
   const MAX_FISH = lite ? 140 : 240;
-  const shoal = riggedInstances(buildFishGeometry(), MAX_FISH, [2.4, 3.6]);
+  const shoal = riggedInstances(buildFishGeometry(), MAX_FISH, [0, 0]);
+  const shoalPhase = shoal.geometry.attributes.aPhase;
+  shoalPhase.setUsage(THREE.DynamicDrawUsage);
+  shoal.geometry.attributes.aSpeed.array.fill(0);
+  shoal.geometry.attributes.aSpeed.needsUpdate = true;
 
   const fish = [];
   function makeFish() {
@@ -7578,6 +9703,7 @@ async function createRiverscape(canvas, options = {}) {
       speed: rand(0.55, 1.0),
       roll: 0,
       orbit: rand(0, 6.28),
+      swimPhase: rand(0, 6.28),
       formYaw: rand(-0.22, 0.22),
       settle: 0,
       dismissed: false,
@@ -7657,26 +9783,334 @@ async function createRiverscape(canvas, options = {}) {
   const pointer = new THREE.Vector3(0, 0, 0);
   let pointerActive = false;
   let pointerIdle = 0;
+  // Subtle 3D camera parallax + interactive drag-to-orbit peek + tap-on-glass ripple.
+  let parallaxTargetX = 0;
+  let parallaxTargetY = 0;
+  let parallaxX = 0;
+  let parallaxY = 0;
+  let orbitTargetYaw = 0;
+  let orbitTargetPitch = 0;
+  let orbitYaw = 0;
+  let orbitPitch = 0;
+  const ORBIT_PIVOT_Z = -1.0;
+  let orbitRadiusTarget = 21.5;
+  let orbitRadius = 21.5;
+  let rimlessMode = false;
+  let currentBiome = 'freshwater';
+  let dragging = false;
+  let dragStartX = 0;
+  let dragStartY = 0;
+  let dragBaseYaw = 0;
+  let dragBasePitch = 0;
+  let dragMoved = 0;
+  let lastTapTime = 0;
+  let baseLookY = 4.15;
+  let lookX = 0;
+  let lookY = 4.15;
+  let lookZ = ORBIT_PIVOT_Z;
+  let followTarget = null;
+  const pickProj = new THREE.Vector3();
+  const followPosTmp = new THREE.Vector3();
+  // Multi-touch tracking for native 2-finger pinch-to-zoom + 1-finger 360° orbit
+  const activePointers = new Map();
+  let pinchStartDist = 0;
+  let pinchStartRadius = 21.5;
+  let wasPinching = false;
 
-  function onPointerMove(event) {
+  canvas.style.touchAction = 'none';
+
+  function setFollow(target) {
+    followTarget = target || null;
+    if (followTarget) {
+      orbitRadiusTarget = followTarget.radius;
+      orbitTargetPitch = followTarget.pitch ?? 0.16;
+    }
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('aqua-follow', {
+        detail: { label: followTarget ? followTarget.label : null },
+      }));
+    }
+  }
+
+  function resetView() {
+    if (followTarget) setFollow(null);
+    orbitTargetYaw = 0;
+    orbitTargetPitch = 0;
+    orbitRadiusTarget = rimlessMode ? 28.5 : 21.5;
+  }
+
+  const SHOAL_LABEL = {
+    neon: 'Neon Tetra',
+    cardinal: 'Cardinal Tetra',
+    ember: 'Ember Tetra',
+    anthias: 'Lyretail Anthias',
+    damsel: 'Yellowtail Damselfish',
+    gramma: 'Royal Gramma',
+  };
+
+  function pickOccupant(clientX, clientY) {
     const rect = canvas.getBoundingClientRect();
-    const nx = ((event.clientX - rect.left) / rect.width) * 2 - 1;
-    const ny = -((event.clientY - rect.top) / rect.height) * 2 + 1;
-    const height = 2 * Math.tan((camera.fov * Math.PI) / 360) * (camera.position.z - 0.8);
-    pointer.set(
-      (nx * height * camera.aspect) / 2,
-      ny * (height / 2) + camera.position.y,
-      0.8,
-    );
+    if (!rect.width || !rect.height) return null;
+    const x = clientX - rect.left;
+    const y = clientY - rect.top;
+    camera.updateMatrixWorld(true);
+
+    let bestPriority = null;
+    let bestPriorityScore = Infinity;
+    let bestShoal = null;
+    let bestShoalScore = Infinity;
+
+    const testCandidate = (pos, maxPx, priority, makeTarget) => {
+      pickProj.copy(pos).project(camera);
+      if (pickProj.z < -1 || pickProj.z > 1) return;
+      const sx = (pickProj.x * 0.5 + 0.5) * rect.width;
+      const sy = (-pickProj.y * 0.5 + 0.5) * rect.height;
+      const d = Math.hypot(sx - x, sy - y);
+      if (d > maxPx) return;
+      // Slightly prefer closer depth when two occupants overlap in screen space
+      const score = d + pickProj.z * 8;
+      if (priority) {
+        if (score < bestPriorityScore) {
+          bestPriorityScore = score;
+          bestPriority = makeTarget();
+        }
+      } else if (score < bestShoalScore) {
+        bestShoalScore = score;
+        bestShoal = makeTarget();
+      }
+    };
+
+    if (creatureOn.crabs) {
+      for (const c of crabs.list) {
+        if (!c.root.visible) continue;
+        testCandidate(c.root.position, 54, true, () => ({
+          label: 'Red Claw Crab',
+          radius: 3.8,
+          pitch: 0.28,
+          getPos: (out) => out.copy(c.root.position).setY(c.root.position.y + 0.22),
+          isVisible: () => creatureOn.crabs && c.root.visible,
+        }));
+      }
+    }
+    if (creatureOn.shrimp) {
+      for (const s of shrimp.list) {
+        if (!s.root.visible) continue;
+        testCandidate(s.root.position, 52, true, () => ({
+          label: 'Ghost Shrimp',
+          radius: 3.6,
+          pitch: 0.24,
+          getPos: (out) => out.copy(s.root.position).setY(s.root.position.y + 0.16),
+          isVisible: () => creatureOn.shrimp && s.root.visible,
+        }));
+      }
+    }
+    if (creatureOn.snails) {
+      for (const s of snails.list) {
+        if (!s.group.visible) continue;
+        testCandidate(s.group.position, 50, true, () => ({
+          label: 'Aquarium Snail',
+          radius: 3.6,
+          pitch: 0.12,
+          getPos: (out) => out.copy(s.group.position),
+          isVisible: () => creatureOn.snails && s.group.visible,
+        }));
+      }
+    }
+    for (const s of extraFish.swimmers) {
+      if (!s.group.visible) continue;
+      testCandidate(s.mesh.position, 56, true, () => ({
+        label: s.label || 'Showcase Fish',
+        radius: 5.2,
+        pitch: 0.08,
+        getPos: (out) => out.copy(s.mesh.position),
+        isVisible: () => s.group.visible,
+      }));
+    }
+    if (clownMesh.visible) {
+      for (const c of clowns) {
+        testCandidate(c.position, 54, true, () => ({
+          label: 'Clownfish',
+          radius: 4.8,
+          pitch: 0.10,
+          getPos: (out) => out.copy(c.position),
+          isVisible: () => clownMesh.visible,
+        }));
+      }
+    }
+    const shoalKey = currentBiome === 'saltwater' ? currentSaltShoal : currentFreshShoal;
+    const shoalName = SHOAL_LABEL[shoalKey] || 'Shoal Fish';
+    for (let i = 0; i < fish.length; i++) {
+      const f = fish[i];
+      testCandidate(f.position, 28, false, () => ({
+        label: shoalName,
+        radius: 4.2,
+        pitch: 0.08,
+        getPos: (out) => out.copy(f.position),
+        isVisible: () => i < fish.length,
+      }));
+    }
+
+    return bestPriority || bestShoal;
+  }
+
+  const startle = { pos: new THREE.Vector3(), strength: 0 };
+  const rippleUniforms = { uProgress: { value: 2 }, uColor: { value: new THREE.Color('#b8eaff') } };
+  const rippleMat = new THREE.ShaderMaterial({
+    uniforms: rippleUniforms,
+    vertexShader: `varying vec2 vUv; void main() { vUv = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `
+      uniform float uProgress;
+      uniform vec3 uColor;
+      varying vec2 vUv;
+      void main() {
+        if (uProgress >= 1.0) discard;
+        float r = length(vUv);
+        float p = uProgress;
+        float ring1 = exp(-pow((r - p * 0.92) * 18.0, 2.0));
+        float ring2 = exp(-pow((r - max(0.0, p - 0.14) * 0.85) * 22.0, 2.0)) * 0.55;
+        float fade = (1.0 - smoothstep(0.25, 1.0, p)) * smoothstep(0.0, 0.06, p);
+        float alpha = (ring1 + ring2) * fade * 0.48;
+        if (alpha < 0.004) discard;
+        gl_FragColor = vec4(uColor, alpha);
+      }`,
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  const rippleMesh = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 4.4), rippleMat);
+  rippleMesh.visible = false;
+  scene.add(rippleMesh);
+
+  function screenToTank(clientX, clientY, targetZ) {
+    const rect = canvas.getBoundingClientRect();
+    const nx = ((clientX - rect.left) / rect.width) * 2 - 1;
+    const ny = -((clientY - rect.top) / rect.height) * 2 + 1;
+    const height = 2 * Math.tan((camera.fov * Math.PI) / 360) * (camera.position.z - targetZ);
+    return {
+      nx, ny,
+      x: (nx * height * camera.aspect) / 2,
+      y: ny * (height / 2) + baseLookY,
+    };
+  }
+
+  function pinchDistance() {
+    const pts = Array.from(activePointers.values());
+    if (pts.length < 2) return 0;
+    return Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+  }
+
+  function onPointerDown(event) {
+    if (event.target !== canvas || event.button > 0) return;
+    if (document.body.classList.contains('settings-open')) return;
+    activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (activePointers.size === 2) {
+      // Two-finger pinch-to-zoom begins
+      dragging = false;
+      wasPinching = true;
+      pinchStartDist = Math.max(10, pinchDistance());
+      pinchStartRadius = orbitRadiusTarget;
+      return;
+    }
+    if (activePointers.size === 1) {
+      dragging = true;
+      wasPinching = false;
+      dragStartX = event.clientX;
+      dragStartY = event.clientY;
+      dragBaseYaw = orbitTargetYaw;
+      dragBasePitch = orbitTargetPitch;
+      dragMoved = 0;
+    }
+  }
+  function onPointerMove(event) {
+    if (activePointers.has(event.pointerId)) {
+      activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    }
+    if (activePointers.size === 2 && !reducedMotion) {
+      const dist = pinchDistance();
+      if (pinchStartDist > 0 && dist > 0) {
+        const minR = followTarget ? 2.4 : 8.5;
+        const maxR = 38.0;
+        orbitRadiusTarget = clamp(pinchStartRadius * (pinchStartDist / dist), minR, maxR);
+      }
+      return;
+    }
+    const p = screenToTank(event.clientX, event.clientY, 0.8);
+    pointer.set(p.x, p.y, 0.8);
+    parallaxTargetX = clamp(p.nx, -1, 1) * 0.55;
+    parallaxTargetY = clamp(p.ny, -1, 1) * 0.22;
+    if (dragging && !reducedMotion) {
+      const dx = event.clientX - dragStartX;
+      const dy = event.clientY - dragStartY;
+      dragMoved = Math.max(dragMoved, Math.hypot(dx, dy));
+      if (dragMoved > 5) {
+        // Full 360° continuous horizontal orbit + generous vertical tilt
+        orbitTargetYaw = dragBaseYaw - dx / 220;
+        orbitTargetPitch = clamp(dragBasePitch + dy / 280, -0.18, 0.72);
+      }
+    }
     pointerActive = true;
     pointerIdle = 0;
   }
+  function onPointerUp(event) {
+    activePointers.delete(event.pointerId);
+    if (activePointers.size === 1 && wasPinching) {
+      // Smoothly hand back to single-finger orbit if one finger stays down after a pinch
+      const rem = activePointers.values().next().value;
+      dragging = true;
+      dragStartX = rem.x;
+      dragStartY = rem.y;
+      dragBaseYaw = orbitTargetYaw;
+      dragBasePitch = orbitTargetPitch;
+      dragMoved = 10;
+      return;
+    }
+    if (!dragging) {
+      if (activePointers.size === 0) wasPinching = false;
+      return;
+    }
+    dragging = false;
+    if (!wasPinching && dragMoved <= 6 && event.target === canvas) {
+      const now = performance.now();
+      if (now - lastTapTime < 320) {
+        // Double-tap / double-click resets the 3D orbit, follow cam & zoom smoothly back to center
+        resetView();
+        lastTapTime = 0;
+      } else {
+        lastTapTime = now;
+        // Tap any tank occupant (crab, shrimp, snail, clownfish, showcase or shoal fish) to follow it
+        const hit = pickOccupant(event.clientX, event.clientY);
+        if (hit) setFollow(hit);
+      }
+    }
+    if (activePointers.size === 0) wasPinching = false;
+  }
+  function onWheel(event) {
+    if (event.target !== canvas || reducedMotion) return;
+    event.preventDefault();
+    const minR = followTarget ? 2.4 : 8.5;
+    const maxR = 38.0;
+    // Support both mouse scroll wheel and macOS trackpad pinch-to-zoom (ctrlKey === true)
+    const scale = event.ctrlKey ? 0.14 : 0.015;
+    orbitRadiusTarget = clamp(orbitRadiusTarget + event.deltaY * scale, minR, maxR);
+  }
   function onPointerLeave() {
     pointerActive = false;
+    parallaxTargetX = 0;
+    parallaxTargetY = 0;
+  }
+  function onDeviceOrientation(event) {
+    if (reducedMotion || event.gamma == null || event.beta == null) return;
+    parallaxTargetX = clamp(event.gamma / 30, -1, 1) * 0.55;
+    parallaxTargetY = clamp((event.beta - 55) / 30, -1, 1) * 0.24;
   }
 
+  canvas.addEventListener('pointerdown', onPointerDown, { passive: true });
   window.addEventListener('pointermove', onPointerMove, { passive: true });
+  window.addEventListener('pointerup', onPointerUp, { passive: true });
+  window.addEventListener('pointercancel', onPointerUp, { passive: true });
+  canvas.addEventListener('wheel', onWheel, { passive: false });
   canvas.addEventListener('pointerleave', onPointerLeave);
+  window.addEventListener('deviceorientation', onDeviceOrientation, { passive: true });
 
   /* -- clock ------------------------------------------------------------- */
 
@@ -7695,20 +10129,20 @@ async function createRiverscape(canvas, options = {}) {
     return camera.position.y + ((1.2 - camera.position.z) / rayDir.z) * rayDir.y;   // on the digit plane, z = 1.2
   }
   function viewFrame() {
-    const height = 2 * Math.tan((camera.fov * Math.PI) / 360) * (camera.position.z - 1.2);
+    // Use nominal front-on camera distance so 360° orbit & Rimless zoom never push digits out of the tank
+    const height = 2 * Math.tan((camera.fov * Math.PI) / 360) * (20.5 - 1.2);
     const frame = {
-      width: Math.min(height * camera.aspect, 15.5),
-      height: Math.min(height, 8.6),
-      fullHeight: height,
-      // upright screens put the words at the bottom, so the digits sit higher
-      centerY: camera.aspect < 0.9 ? 6.2 : 5.1,
+      width: Math.min(height * camera.aspect, 14.5),
+      height: Math.min(height, 7.2),
+      fullHeight: Math.min(height, 10.4),
+      centerY: camera.aspect < 0.9 ? 5.25 : 4.95,
     };
     if (clockArea) {
       const yTop = worldYAtPx(clockArea.top);
       const yBottom = worldYAtPx(clockArea.bottom);
       if (yTop > yBottom) {
-        frame.centerY = (yTop + yBottom) / 2;
-        frame.maxDigitHeight = (yTop - yBottom) * 0.94;
+        frame.centerY = clamp((yTop + yBottom) / 2, 3.8, 5.6);
+        frame.maxDigitHeight = Math.min((yTop - yBottom) * 0.94, 6.4);
       }
     }
     return frame;
@@ -7801,6 +10235,65 @@ async function createRiverscape(canvas, options = {}) {
     const group = { shrimp: () => shrimp.list.map((s) => s.root), crabs: () => crabs.list.map((s) => s.root), snails: () => snails.list.map((s) => s.group) }[name]();
     for (const g of group) g.visible = !!on;
   }
+
+  let currentFreshShoal = 'neon';    // 'neon' | 'cardinal' | 'ember'
+  let currentSaltShoal = 'anthias';  // 'anthias' | 'damsel' | 'gramma'
+  let showcaseOn = true;
+  let clownLegacy = false;
+  const SHOAL_CODE = { neon: 0, cardinal: 1, ember: 2, anthias: 3, damsel: 4, gramma: 5 };
+  function syncShoalStyle() {
+    const key = currentBiome === 'saltwater' ? currentSaltShoal : currentFreshShoal;
+    swayUniforms.uShoalStyle.value = SHOAL_CODE[key] ?? 0;
+  }
+  function syncClownVisibility() {
+    clownMesh.visible = (currentBiome === 'saltwater' && showcaseOn) || clownLegacy;
+  }
+  function setFreshStyle(style) {
+    extraFish.setFreshStyle(style);
+  }
+  function setShowcase(on) {
+    showcaseOn = !!on;
+    extraFish.setShowcase(showcaseOn);
+    syncClownVisibility();
+  }
+  function setClownLegacy(on) {
+    clownLegacy = !!on;
+    syncClownVisibility();
+  }
+  function setShoalStyle(biome, style) {
+    if (biome === 'saltwater') {
+      if (['anthias', 'damsel', 'gramma'].includes(style)) currentSaltShoal = style;
+    } else {
+      if (['neon', 'cardinal', 'ember'].includes(style)) currentFreshShoal = style;
+    }
+    syncShoalStyle();
+  }
+  function setBiome(biome) {
+    currentBiome = biome === 'saltwater' ? 'saltwater' : 'freshwater';
+    const salt = currentBiome === 'saltwater';
+    plants.mesh.visible = !salt;
+    for (const w of woodMeshes) w.visible = !salt;
+    reef.setVisible(salt);
+    extraFish.setBiome(currentBiome);
+    syncClownVisibility();
+    sandMaterial.color.copy(salt ? saltSandColor : freshSandColor);
+    rockMaterial.color.copy(salt ? saltRockColor : freshRockColor);
+    swayUniforms.uSaltwater.value = salt ? 1 : 0;
+    syncShoalStyle();
+    tankBox.setBiome(currentBiome);
+    daylight.setBiome(currentBiome);
+  }
+  function setRimless(on) {
+    rimlessMode = !!on;
+    tankBox.setVisible(rimlessMode);
+    tankClip.value = rimlessMode ? 1 : 0;
+    backboard.visible = !rimlessMode;
+    daylight.setRimless(rimlessMode);
+    orbitRadiusTarget = rimlessMode ? 28.5 : 21.5;
+    assignments = clockAssignments(new Date(), viewFrame(), fish);
+  }
+  // Start in Freshwater biome (Angelfish + Neon Tetras + planted tank)
+  setBiome('freshwater');
 
   function showTime() {
     if (!clockEnabled) return;
@@ -8063,9 +10556,55 @@ async function createRiverscape(canvas, options = {}) {
     if (creatureOn.shrimp) shrimp.update(dt, elapsed);
     if (creatureOn.crabs) crabs.update(dt, elapsed);
     daylight.update(dt);
+    const dayFactor = clamp((daylight.state.keyI - 1.9) / (4.5 - 1.9), 0, 1);
+    swayUniforms.uNeonNight.value = 1 - dayFactor;
+    swayUniforms.uClockBoost.value = formStrength;
+    reef.setActinic(1 - dayFactor);
+    tankBox.update(daylight.state);
     bubbles.setLight(0.35 + 0.65 * Math.min(1, daylight.state.keyI / 4.5)); // glass shows the light there is
     waterSurface.update(elapsed, daylight.state);
     shafts.update(elapsed, daylight.state);
+
+    if (!reducedMotion) {
+      if (followTarget && !followTarget.isVisible()) resetView();
+      const relax = pointerIdle > 4.0 || followTarget ? 0 : 1;
+      const ease = Math.min(1, dt * 2.4);
+      const orbitEase = Math.min(1, dt * (dragging ? 9.0 : 4.2));
+      parallaxX += (parallaxTargetX * relax - parallaxX) * ease;
+      parallaxY += (parallaxTargetY * relax - parallaxY) * ease;
+      orbitYaw += (orbitTargetYaw - orbitYaw) * orbitEase;
+      orbitPitch += (orbitTargetPitch - orbitPitch) * orbitEase;
+      orbitRadius += (orbitRadiusTarget - orbitRadius) * Math.min(1, dt * 4.5);
+
+      let wantLookX = 0;
+      let wantLookY = baseLookY;
+      let wantLookZ = ORBIT_PIVOT_Z;
+      if (followTarget) {
+        followTarget.getPos(followPosTmp);
+        wantLookX = followPosTmp.x;
+        wantLookY = followPosTmp.y;
+        wantLookZ = followPosTmp.z;
+      }
+      const lookEase = Math.min(1, dt * (followTarget ? 6.2 : 4.2));
+      lookX += (wantLookX - lookX) * lookEase;
+      lookY += (wantLookY - lookY) * lookEase;
+      lookZ += (wantLookZ - lookZ) * lookEase;
+
+      const camX = lookX + Math.sin(orbitYaw) * Math.cos(orbitPitch) * orbitRadius + parallaxX;
+      const camZ = lookZ + Math.cos(orbitYaw) * Math.cos(orbitPitch) * orbitRadius;
+      const rawCamY = lookY + (followTarget ? 0.12 : 0.5) + Math.sin(orbitPitch) * orbitRadius + parallaxY;
+      const minCamY = followTarget ? Math.max(0.75, BED(camX, camZ) + 0.55) : -2.0;
+      const camY = Math.max(minCamY, rawCamY);
+      camera.position.set(camX, camY, camZ);
+      camera.lookAt(lookX, lookY, lookZ);
+    }
+    if (typeof window !== 'undefined' && typeof window.__cine === 'function') window.__cine(dt);
+
+    if (startle.strength > 0.001) startle.strength = Math.max(0, startle.strength - dt * 1.45);
+    if (rippleMesh.visible) {
+      rippleUniforms.uProgress.value += dt * 0.92;
+      if (rippleUniforms.uProgress.value >= 1.0) rippleMesh.visible = false;
+    }
 
     for (let i = pellets.length - 1; i >= 0; i--) {
       const pellet = pellets[i];
@@ -8077,12 +10616,16 @@ async function createRiverscape(canvas, options = {}) {
       }
     }
 
-    steerShoal(fish, assignments, { dt, clockMode, pellets, pointer, pointerActive, obstacles });
+    steerShoal(fish, assignments, { dt, clockMode, pellets, pointer, pointerActive, obstacles, startle });
 
     for (let i = 0; i < fish.length; i++) {
       const f = fish[i];
+      const spd = f.velocity.length();
+      // Drive lively speed-coupled tail beats: energetic swimming wiggles, gentle hovering flicks on clock stations
+      f.swimPhase += dt * (8.5 + spd * 15.5 + Math.abs(f.roll) * 7.0);
+      shoalPhase.array[i] = f.swimPhase;
 
-      if (f.velocity.lengthSq() > 0.0004) {
+      if (spd * spd > 0.0004) {
         offset.copy(f.position).add(f.velocity);
         lookMatrix.lookAt(offset, f.position, up);
         f.quaternion.setFromRotationMatrix(lookMatrix);
@@ -8093,17 +10636,22 @@ async function createRiverscape(canvas, options = {}) {
 
       const post = assignments[i];
       if (formStrength > 0.02 && post && post.station) {
+        // Left-to-right staggered wave so digits assemble and dissolve organically across the tank
+        const colT = clamp((post.x + 6.0) / 12.0, 0, 1);
+        const wave = clamp(formStrength * 1.38 - colT * 0.38, 0, 1);
         const reach = Math.sqrt(
           (f.position.x - post.x) ** 2 +
           (f.position.y - post.y) ** 2 +
           (f.position.z - post.z) ** 2,
         );
-        const want = formStrength * (1 - smoothstep(0.2, 1.1, reach));
+        const want = wave * (1 - smoothstep(0.2, 1.1, reach));
         f.settle += (want - f.settle) * Math.min(1, dt * 3.5);
         if (f.settle > 0.01) {
-          if (post.horizontal) formQuaternion.setFromAxisAngle(up, f.formYaw);
-          else formQuaternion.setFromAxisAngle(rollAxis, Math.PI / 2 + f.formYaw * 0.4);
-          quaternion.slerp(formQuaternion, f.settle * 0.95);
+          // Subtle living breath/sway so settled clock fish never look frozen
+          const breath = Math.sin(elapsed * 2.2 + f.orbit) * 0.065;
+          if (post.horizontal) formQuaternion.setFromAxisAngle(up, f.formYaw + breath);
+          else formQuaternion.setFromAxisAngle(rollAxis, Math.PI / 2 + f.formYaw * 0.4 + breath);
+          quaternion.slerp(formQuaternion, f.settle * 0.92);
         }
       } else {
         f.settle -= f.settle * Math.min(1, dt * 2.5);
@@ -8114,8 +10662,10 @@ async function createRiverscape(canvas, options = {}) {
       shoal.setMatrixAt(i, matrix);
     }
     shoal.instanceMatrix.needsUpdate = true;
+    shoalPhase.needsUpdate = true;
 
-    updateClowns(dt, elapsed);
+    if (clownMesh.visible) updateClowns(dt, elapsed);
+    extraFish.update(dt);
 
     pelletMesh.count = pellets.length;
     for (let i = 0; i < pellets.length; i++) {
@@ -8176,7 +10726,9 @@ async function createRiverscape(canvas, options = {}) {
     camera.fov = Math.max(fullView ? fullFov : 25.8, clamp(25.8 * Math.sqrt(1.25 / camera.aspect), 25.8, 42));
     // a wider lens also sees further down, past the end of the substrate, so it
     // looks up a little as it widens
-    camera.lookAt(0, 4.15 + (camera.fov - 25.8) * 0.07, 0);
+    baseLookY = 4.15 + (camera.fov - 25.8) * 0.07;
+    camera.position.set(parallaxX, 4.65 + parallaxY, 20.5);
+    camera.lookAt(0, baseLookY, 0);
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld(true);
     updateShoalView();
@@ -8184,10 +10736,8 @@ async function createRiverscape(canvas, options = {}) {
     snails.setArea(snailArea());
     placePump();
     updateWalkerAreas();
-    // The surface is not drawn (unless ?surface=on), so the bubbles pop just past the top edge of the
-    // picture, not at the waterline: never below the real surface; the pump's own is worked out at its
-    // depth, far back at the glass.
-    bubbles.setSurface(Math.max(SURFACE_Y, topOfFrameAt(STONE.z) + 1.2), Math.max(SURFACE_Y, topOfFrameAt(PUMP.z) + 1.2));
+    // Always keep bubbles strictly beneath the water surface so they pop cleanly inside the tank.
+    bubbles.setSurface(SURFACE_Y - 0.15, SURFACE_Y - 0.15);
     bubbles.setViewport(renderer.domElement.height, camera.fov);
     assignments = clockAssignments(new Date(), viewFrame(), fish);
   }
@@ -8211,8 +10761,13 @@ async function createRiverscape(canvas, options = {}) {
     running = false;
     resizeObserver.disconnect();
     intersectionObserver.disconnect();
+    canvas.removeEventListener('pointerdown', onPointerDown);
     window.removeEventListener('pointermove', onPointerMove);
+    window.removeEventListener('pointerup', onPointerUp);
+    window.removeEventListener('pointercancel', onPointerUp);
+    canvas.removeEventListener('wheel', onWheel);
     canvas.removeEventListener('pointerleave', onPointerLeave);
+    window.removeEventListener('deviceorientation', onDeviceOrientation);
     scene.traverse((object) => {
       if (object.geometry) object.geometry.dispose();
       if (object.material) {
@@ -8226,7 +10781,7 @@ async function createRiverscape(canvas, options = {}) {
     renderer.dispose();
   }
 
-  return { feed, showTime, setFishCount, setClockMode, setBubbles: (k) => bubbles.setIntensity(k), setCreature, fishRange: () => ({ min: fishMin(), max: MAX_FISH, count: fish.length, clock: clockEnabled }), advance, setClockArea, setFullView, setSafeArea, setLight: (m) => daylight.setMode(m), cycleLight: () => daylight.cycle(), lightLabel: () => daylight.label, setSurfaceVisible: (v) => { waterSurface.mesh.visible = !!v; }, dispose, quality, scene, camera, debug: { shrimpApi: shrimp, crabs, pumpGroup, fish, shoalLimits: (z) => ({ ...shoalLimits(z) }), clowns, obstacles, HOST, snails: snails.list, snailArea, bubbles, topOfFrameAt, shrimp: shrimp.list, shrimpArea, daylight, waterSurface, shafts } };
+  return { feed, showTime, setFishCount, setClockMode, setBubbles: (k) => bubbles.setIntensity(k), setCreature, setBiome, setFreshStyle, setShoalStyle, setShowcase, setClownLegacy, setRimless, resetView, stopFollow: () => resetView(), fishRange: () => ({ min: fishMin(), max: MAX_FISH, count: fish.length, clock: clockEnabled }), advance, setClockArea, setFullView, setSafeArea, setLight: (m) => daylight.setMode(m), cycleLight: () => daylight.cycle(), lightLabel: () => daylight.label, setSurfaceVisible: (v) => { waterSurface.mesh.visible = !!v; }, dispose, quality, scene, camera, debug: { shrimpApi: shrimp, crabs, pumpGroup, fish, shoalLimits: (z) => ({ ...shoalLimits(z) }), clowns, obstacles, HOST, snails: snails.list, snailArea, bubbles, topOfFrameAt, shrimp: shrimp.list, shrimpArea, daylight, waterSurface, shafts, reef, extraFish, tankBox } };
 }
 
       const canvas = document.getElementById('scene');
@@ -8234,15 +10789,20 @@ async function createRiverscape(canvas, options = {}) {
       // ---- settings: kept on this device, and overridable from the web address, to share a look ----
       // (?fish=120&bubbles=2&clock=off&shrimp=off&crabs=off&snails=off&quality=lite)
       const SETTINGS_KEY = 'aquaclock.settings';
-      const DEFAULTS = { fish: 84, bubbles: 1, clock: true, shrimp: true, crabs: true, snails: true, quality: 'auto' };
+      const DEFAULTS = { fish: 84, bubbles: 1, clock: true, shrimp: true, crabs: true, snails: true, quality: 'auto', biome: 'freshwater', showcase: true, clowns: false, freshHero: 'angels', freshShoal: 'neon', saltShoal: 'anthias', rimless: false };
       const settings = { ...DEFAULTS };
       try { Object.assign(settings, JSON.parse(localStorage.getItem(SETTINGS_KEY)) || {}); } catch (e) { /* no storage: the defaults */ }
       {
         const q = new URLSearchParams(location.search), on = (v) => !['off', '0', 'false', 'no'].includes(String(v).toLowerCase());
         if (q.has('fish') && Number.isFinite(+q.get('fish'))) settings.fish = +q.get('fish');
         if (q.has('bubbles') && Number.isFinite(+q.get('bubbles'))) settings.bubbles = +q.get('bubbles');
-        for (const k of ['clock', 'shrimp', 'crabs', 'snails']) if (q.has(k)) settings[k] = on(q.get(k));
+        for (const k of ['clock', 'shrimp', 'crabs', 'snails', 'rimless', 'showcase', 'clowns']) if (q.has(k)) settings[k] = on(q.get(k));
         if (['auto', 'lite', 'rich'].includes(q.get('quality'))) settings.quality = q.get('quality');
+        if (['freshwater', 'saltwater'].includes(q.get('biome'))) settings.biome = q.get('biome');
+        if (['angels', 'discus', 'koi', 'none'].includes(q.get('hero'))) settings.freshHero = q.get('hero');
+        if (['neon', 'cardinal', 'ember'].includes(q.get('shoal'))) settings.freshShoal = q.get('shoal');
+        if (['anthias', 'damsel', 'gramma'].includes(q.get('shoal'))) settings.saltShoal = q.get('shoal');
+        if (q.get('tank') === 'rimless') settings.rimless = true;
       }
       const saveSettings = () => { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) { /* not kept */ } };
       let habitat = null;
@@ -8251,6 +10811,7 @@ async function createRiverscape(canvas, options = {}) {
           quality: settings.quality === 'lite' || settings.quality === 'rich' ? settings.quality : undefined,
           onReady: () => boot.setAttribute('data-ready', 'true'),
         });
+        window.__aqua = habitat;
         document.getElementById('state').textContent = habitat.quality;
       } catch (error) {
         console.error(error);
@@ -8260,6 +10821,108 @@ async function createRiverscape(canvas, options = {}) {
       // (clock, dawn, day, dusk, night). ?light=dusk or ?light=19:30 opens at one.
       const lightLabel = document.getElementById('lightlabel'); let lightTimer = 0;
       const showLight = (text) => { lightLabel.textContent = text; lightLabel.classList.add('show'); clearTimeout(lightTimer); lightTimer = setTimeout(() => lightLabel.classList.remove('show'), 2000); };
+      // Calm, soothing aquarium bubbling soundscape (pure Minnaert rising air-stone bubble droplets — zero white noise, zero hiss).
+      const soundscape = (() => {
+        let ctx = null, master = null, bubbleTimer = 0, suspendTimer = 0, enabled = false, bubbleLevel = 1;
+        function init() {
+          if (ctx) return;
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          ctx = new AC();
+          master = ctx.createGain();
+          master.gain.value = 0;
+          master.connect(ctx.destination);
+        }
+        function triggerBubble(delaySec, size) {
+          if (!ctx || !master) return;
+          const t0 = ctx.currentTime + delaySec;
+          const dur = 0.045 + size * 0.055;
+          // Pure Minnaert bubble tone: soft sine pitch glide filtered gently so it sounds like calm rising water droplets
+          const fStart = 280 + (1 - size) * 460 + Math.random() * 110;
+          const fEnd = fStart * (1.38 + Math.random() * 0.36);
+          const osc = ctx.createOscillator();
+          const lp = ctx.createBiquadFilter();
+          const g = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(fStart, t0);
+          osc.frequency.exponentialRampToValueAtTime(fEnd, t0 + dur);
+          lp.type = 'lowpass';
+          lp.frequency.setValueAtTime(1400, t0);
+          lp.Q.value = 0.8;
+          const amp = (0.022 + size * 0.032) * Math.min(1.25, 0.45 + bubbleLevel * 0.55);
+          g.gain.setValueAtTime(0.0001, t0);
+          g.gain.exponentialRampToValueAtTime(amp, t0 + 0.011);
+          g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur + 0.018);
+          osc.connect(lp); lp.connect(g); g.connect(master);
+          osc.start(t0); osc.stop(t0 + dur + 0.028);
+        }
+        function popBubble() {
+          if (!enabled || !ctx || ctx.state !== 'running') return;
+          if (bubbleLevel > 0.05) {
+            // Organic air-stone clusters: 1 to 3 soft bubbles rising calmly
+            const count = Math.random() < 0.35 ? 3 : Math.random() < 0.65 ? 2 : 1;
+            let offset = 0;
+            for (let k = 0; k < count; k++) {
+              triggerBubble(offset, Math.random());
+              offset += 0.055 + Math.random() * 0.11;
+            }
+          }
+          const gap = (280 + Math.random() * 520) / Math.max(0.4, Math.min(2.0, bubbleLevel));
+          bubbleTimer = setTimeout(popBubble, gap);
+        }
+        function syncUI() {
+          const btn = document.getElementById('fu-sound');
+          if (btn) {
+            btn.setAttribute('aria-pressed', String(enabled));
+            const onEl = btn.querySelector('.snd-on'), offEl = btn.querySelector('.snd-off');
+            if (onEl) onEl.style.display = enabled ? '' : 'none';
+            if (offEl) offEl.style.display = enabled ? 'none' : '';
+          }
+          const chk = document.getElementById('set-sound');
+          if (chk) chk.checked = enabled;
+        }
+        return {
+          set(on, announce = false) {
+            enabled = !!on;
+            clearTimeout(suspendTimer);
+            if (enabled) {
+              init();
+              if (ctx && ctx.state === 'suspended') ctx.resume();
+              if (master) master.gain.setTargetAtTime(0.85, ctx.currentTime, 0.18);
+              clearTimeout(bubbleTimer);
+              popBubble();
+            } else {
+              clearTimeout(bubbleTimer);
+              if (master && ctx) master.gain.setTargetAtTime(0, ctx.currentTime, 0.10);
+              if (ctx && ctx.state === 'running') suspendTimer = setTimeout(() => { if (!enabled && ctx) ctx.suspend(); }, 350);
+            }
+            syncUI();
+            if (announce) showLight(enabled ? 'Calm bubbles on' : 'Sound off');
+          },
+          toggle(announce = true) { this.set(!enabled, announce); },
+          setBubbles(v) { bubbleLevel = v; },
+        };
+      })();
+      document.getElementById('fu-reset').addEventListener('click', () => {
+        if (habitat && habitat.resetView) habitat.resetView();
+        showLight('Front clock view');
+      });
+      const followPill = document.getElementById('followpill');
+      const followName = document.getElementById('follow-name');
+      let followingActive = false;
+      window.addEventListener('aqua-follow', (e) => {
+        const label = e && e.detail && e.detail.label;
+        followingActive = !!label;
+        if (followPill) followPill.hidden = !label;
+        if (followName && label) followName.textContent = 'Following ' + label;
+      });
+      document.getElementById('follow-exit').addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (habitat && habitat.resetView) habitat.resetView();
+      });
+      document.getElementById('fu-sound').addEventListener('click', () => soundscape.toggle(true));
+      document.getElementById('set-sound').addEventListener('change', (e) => soundscape.set(e.target.checked, false));
+      window.addEventListener('keydown', (e) => { if ((e.key === 'm' || e.key === 'M') && !e.metaKey && !e.ctrlKey && !e.altKey && !/^(INPUT|TEXTAREA)$/.test((e.target || {}).tagName || '')) soundscape.toggle(true); });
       document.getElementById('fu-light').addEventListener('click', () => showLight(habitat.cycleLight()));
       window.addEventListener('keydown', (e) => { if ((e.key === 'l' || e.key === 'L') && !e.metaKey && !e.ctrlKey && !e.altKey) showLight(habitat.cycleLight()); });
       { const q = new URLSearchParams(location.search); const want = q.get('light') || q.get('time'); if (want) habitat.setLight(want); if (q.get('surface') === 'on') habitat.setSurfaceVisible(true); }
@@ -8271,6 +10934,16 @@ async function createRiverscape(canvas, options = {}) {
         habitat.setClockMode(settings.clock);
         habitat.setFishCount(settings.fish);
         habitat.setBubbles(settings.bubbles);
+        soundscape.setBubbles(settings.bubbles);
+        if (habitat.setFreshStyle) habitat.setFreshStyle(settings.freshHero);
+        if (habitat.setShowcase) habitat.setShowcase(settings.showcase);
+        if (habitat.setClownLegacy) habitat.setClownLegacy(settings.clowns);
+        if (habitat.setShoalStyle) {
+          habitat.setShoalStyle('freshwater', settings.freshShoal);
+          habitat.setShoalStyle('saltwater', settings.saltShoal);
+        }
+        if (habitat.setBiome) habitat.setBiome(settings.biome);
+        if (habitat.setRimless) habitat.setRimless(settings.rimless);
         for (const k of ['shrimp', 'crabs', 'snails']) habitat.setCreature(k, settings[k]);
         document.body.classList.toggle('noclock', !settings.clock);
         $s('fishcount').textContent = String(habitat.fishRange().count);
@@ -8282,16 +10955,47 @@ async function createRiverscape(canvas, options = {}) {
         slider.min = r.min; slider.max = r.max; slider.value = r.count;
         $s('set-fish-val').textContent = r.count;
         $s('set-fish-hint').textContent = r.clock
-          ? r.min + ' is enough to spell any time of day; any more just swim. At most ' + r.max + (r.max < 200 ? ' on this screen.' : '.')
-          : 'With the clock off there is no least. At most ' + r.max + (r.max < 200 ? ' on this screen.' : '.');
+          ? r.min + ' fish minimum for clock digits · max ' + r.max + '.'
+          : 'Free-swimming shoal · max ' + r.max + '.';
         $s('set-bubbles').value = settings.bubbles; $s('set-bubbles-val').textContent = bubbleWord(settings.bubbles);
-        for (const k of ['shrimp', 'crabs', 'snails', 'clock']) $s('set-' + k).checked = !!settings[k];
+        for (const k of ['shrimp', 'crabs', 'snails', 'clock', 'rimless', 'showcase', 'clowns']) $s('set-' + k).checked = !!settings[k];
+        const salt = settings.biome === 'saltwater';
+        for (const b of document.querySelectorAll('#set-biome button')) b.setAttribute('aria-pressed', String(b.dataset.b === settings.biome));
+        for (const b of document.querySelectorAll('#set-fresh-hero button')) b.setAttribute('aria-pressed', String(b.dataset.h === settings.freshHero));
+        for (const b of document.querySelectorAll('#set-fresh-shoal button')) b.setAttribute('aria-pressed', String(b.dataset.s === settings.freshShoal));
+        for (const b of document.querySelectorAll('#set-salt-shoal button')) b.setAttribute('aria-pressed', String(b.dataset.s === settings.saltShoal));
+        const fw = $s('set-fresh-wrap'), sw = $s('set-salt-wrap'), fhw = $s('set-fresh-hero-wrap');
+        if (fw) fw.hidden = salt;
+        if (sw) sw.hidden = !salt;
+        if (fhw) fhw.hidden = !settings.showcase;
+        const bh = $s('set-biome-hint');
+        const heroNames = { angels: 'Angelfish', discus: 'Turquoise Discus', koi: 'Koi Angelfish' };
+        const freshNames = { neon: 'Neon Tetras', cardinal: 'Cardinal Tetras', ember: 'Ember Tetras' };
+        const saltNames = { anthias: 'Lyretail Anthias', damsel: 'Yellowtail Damselfish', gramma: 'Royal Grammas' };
+        if (bh) {
+          const freshParts = [];
+          if (settings.showcase && settings.freshHero !== 'none') freshParts.push(heroNames[settings.freshHero] || 'Angelfish');
+          if (settings.clowns) freshParts.push('Clownfish');
+          freshParts.push(freshNames[settings.freshShoal] || 'Neon Tetras');
+          const saltParts = [];
+          if (settings.showcase) saltParts.push('Clownfish', 'Tangs', 'Flame Angel');
+          else if (settings.clowns) saltParts.push('Clownfish');
+          saltParts.push(saltNames[settings.saltShoal] || 'Reef Anthias');
+          bh.textContent = (salt ? 'Coral reef with ' : 'Planted tank with ') + (salt ? saltParts : freshParts).join(', ') + '.';
+        }
         for (const b of document.querySelectorAll('#set-quality button')) b.setAttribute('aria-pressed', String(b.dataset.q === settings.quality));
       }
       const changed = () => { applySettings(); syncPanel(); saveSettings(); };
       $s('set-fish').addEventListener('input', (e) => { settings.fish = +e.target.value; changed(); });
       $s('set-bubbles').addEventListener('input', (e) => { settings.bubbles = +e.target.value; changed(); });
-      for (const k of ['shrimp', 'crabs', 'snails', 'clock']) $s('set-' + k).addEventListener('change', (e) => { settings[k] = e.target.checked; changed(); });
+      for (const k of ['shrimp', 'crabs', 'snails', 'clock', 'rimless', 'showcase', 'clowns']) $s('set-' + k).addEventListener('change', (e) => { settings[k] = e.target.checked; changed(); });
+      for (const b of document.querySelectorAll('#set-biome button')) b.addEventListener('click', () => { settings.biome = b.dataset.b; changed(); showLight(settings.biome === 'saltwater' ? 'Saltwater Reef' : 'Freshwater Tank'); });
+      for (const b of document.querySelectorAll('#set-fresh-hero button')) b.addEventListener('click', () => {
+        settings.freshHero = (b.dataset.h === 'none' || settings.freshHero === b.dataset.h) ? 'none' : b.dataset.h;
+        changed();
+      });
+      for (const b of document.querySelectorAll('#set-fresh-shoal button')) b.addEventListener('click', () => { settings.freshShoal = b.dataset.s; changed(); });
+      for (const b of document.querySelectorAll('#set-salt-shoal button')) b.addEventListener('click', () => { settings.saltShoal = b.dataset.s; changed(); });
       // a web address that names a quality would win again on reload, so it is taken out first
       const dropQualityFromAddress = () => { try { const u = new URL(location.href); u.searchParams.delete('quality'); history.replaceState(null, '', u); } catch (e) { /* fine */ } };
       function setQuality(q) {
@@ -8318,6 +11022,7 @@ async function createRiverscape(canvas, options = {}) {
       document.addEventListener('pointerdown', (e) => { if (settingsOpen() && !panel.contains(e.target) && !e.target.closest('#settings-top, #settings-cta, #fu-settings')) openSettings(false); });
       window.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && settingsOpen()) { openSettings(false); e.stopImmediatePropagation(); }
+        else if (e.key === 'Escape' && followingActive) { if (habitat && habitat.resetView) habitat.resetView(); e.stopImmediatePropagation(); }
         else if ((e.key === 's' || e.key === 'S') && !e.metaKey && !e.ctrlKey && !e.altKey && !/^(INPUT|TEXTAREA)$/.test((e.target || {}).tagName || '')) openSettings(!settingsOpen());
       }, true);
       applySettings();

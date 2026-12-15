@@ -210,23 +210,23 @@ export function createBubbles(scene, cfg) {
         // bigger bubbles wobble harder, and the whole plume sways a little
         const wob = 0.05 + 0.9 * b.r;
         const sway = Math.sin(t * 0.45 + h * 0.35) * 0.05 * h;
-        b.x = b.ox + b.drift * b.age + Math.sin(b.phase + b.age * b.freq) * wob * 0.5 + sway;
-        b.z = b.oz + b.driftZ * b.age + Math.cos(b.phase * 1.3 + b.age * b.freq * 0.8) * wob * 0.35;
+        b.x = clamp(b.ox + b.drift * b.age + Math.sin(b.phase + b.age * b.freq) * wob * 0.5 + sway, -10.55, 10.55);
+        b.z = clamp(b.oz + b.driftZ * b.age + Math.cos(b.phase * 1.3 + b.age * b.freq * 0.8) * wob * 0.35, -6.85, 3.85);
         b.r = b.r0 * (1 + 0.03 * h);            // pressure falls as it rises
-        fade = clamp(b.age / 0.12, 0, 1) * clamp((surfaceY - 0.25 - b.y) / 0.5, 0, 1);
-        if (b.y > surfaceY - 0.25) b.on = false;
+        fade = clamp(b.age / 0.12, 0, 1) * clamp((surfaceY - 0.18 - b.y) / 0.55, 0, 1);
+        if (b.y > surfaceY - 0.18) b.on = false;
       } else if (b.kind === 1) {
         b.vx *= Math.exp(-0.6 * dt);
         b.vy = Math.min(1.1, b.vy + 0.9 * dt);
-        b.x += b.vx * dt;
+        b.x = clamp(b.x + b.vx * dt, -10.55, 10.55);
         b.y += b.vy * dt + Math.sin(b.phase + b.age * b.freq) * 0.12 * dt;
-        fade = clamp(b.age / 0.25, 0, 1) * clamp((b.life - b.age) / 1.0, 0, 1) * 0.9;
-        if (b.age > b.life || b.y > pumpSurfaceY - 0.3) b.on = false;
+        fade = clamp(b.age / 0.25, 0, 1) * clamp((b.life - b.age) / 1.0, 0, 1) * clamp((pumpSurfaceY - 0.22 - b.y) / 0.55, 0, 1) * 0.9;
+        if (b.age > b.life || b.y > pumpSurfaceY - 0.22) b.on = false;
       } else {
         b.y += b.vy * dt;
-        b.x = b.ox + Math.sin(b.phase + b.age * b.freq) * 0.08;
-        fade = clamp(b.age / 0.2, 0, 1) * clamp((surfaceY - 0.25 - b.y) / 0.5, 0, 1);
-        if (b.y > surfaceY - 0.25) b.on = false;
+        b.x = clamp(b.ox + Math.sin(b.phase + b.age * b.freq) * 0.08, -10.55, 10.55);
+        fade = clamp(b.age / 0.2, 0, 1) * clamp((surfaceY - 0.18 - b.y) / 0.55, 0, 1);
+        if (b.y > surfaceY - 0.18) b.on = false;
       }
 
       center[i * 3] = b.x; center[i * 3 + 1] = b.y; center[i * 3 + 2] = b.z;
