@@ -290,6 +290,18 @@
       H.setClockMode(true);
       if (window.__setClock) window.__setClock(12, 0, 30);
     }
+    if (S.followCrab && H.debug && H.debug.crabs && H.debug.crabs.list && H.debug.crabs.list[0]) {
+      // Stage the Red Claw Crab & Ghost Shrimp cleanly on the open sunlit front sand clearing (zero leaves blocking!)
+      const c = H.debug.crabs.list[0];
+      c.rock = null; c.x = 0.25; c.z = 1.85; c.gy = undefined;
+      c.heading = 0.12; c.side = 1; c.face = -Math.PI / 2 + 0.15;
+      c.state = 'walk'; c.timer = 8;
+      if (H.debug.shrimp && H.debug.shrimp[0]) {
+        const sh = H.debug.shrimp[0];
+        sh.rock = null; sh.x = -1.25; sh.z = 1.65; sh.gy = undefined; sh.alt = 0;
+        sh.heading = -0.35; sh.state = 'forage'; sh.timer = 8;
+      }
+    }
     S._clockTriggered = false;
     S._nightTriggered = false;
   }

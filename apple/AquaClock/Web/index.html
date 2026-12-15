@@ -6364,6 +6364,7 @@ const SURFACE_FRAG = /* glsl */ `
   uniform vec3 uTint;
   uniform vec3 uDeep;
   uniform vec3 uSheen;
+  uniform vec3 uPlant;
   varying vec3 vW;
   varying vec3 vN;
   varying float vWave;
@@ -6419,43 +6420,42 @@ const SURFACE_FRAG = /* glsl */ `
     float snell = smoothstep(0.18, 0.62, cosTheta);
 
     // Reflected overhead LED bar & crisp mercury-like wave-crest specular glints
-    vec3 refl = reflect(rd, n);
-    float ledStreak = exp(-pow((vW.z + 0.9 + n.z * 2.8) * 0.62, 2.0)) * smoothstep(9.2, 6.2, abs(vW.x));
+    float ledStreak = exp(-pow((vW.z + 0.9 + n.z * 2.8) * 0.55, 2.0)) * smoothstep(9.6, 6.0, abs(vW.x));
     vec3 lightDir = normalize(vec3(0.08, fromAbove ? 0.94 : -0.94, 0.16));
     vec3 halfVec = normalize(lightDir + viewDir);
-    float glintSharp = pow(max(dot(n, halfVec), 0.0), 96.0);
-    float glintSoft = pow(max(dot(n, halfVec), 0.0), 18.0);
-    // Secondary sparkling capillary highlights along steep ripple ridges
-    float ridge = smoothstep(0.06, 0.26, length(n.xz));
-    float sparkle = pow(ridge, 2.2) * (0.35 + 0.65 * fresnel);
+    float glintSharp = pow(max(dot(n, halfVec), 0.0), 64.0);
+    float glintSoft = pow(max(dot(n, halfVec), 0.0), 12.0);
+    // Crisp rippling liquid wave-crest highlights so the surface reads unmistakably as moving water
+    float ridge = smoothstep(0.04, 0.22, length(n.xz));
+    float sparkle = pow(ridge, 1.65) * (0.45 + 0.55 * fresnel);
 
-    // Rich aquatic internal reflection (deep jewel teal + faint plant emerald tint, never milky grey)
-    vec3 deepMirror = mix(uDeep * 0.72, uTint * 0.88, 0.35 + 0.45 * fresnel);
-    deepMirror = mix(deepMirror, uPlant * 0.75, 0.14 * (1.0 - snell));
-    vec3 windowCol = mix(uTint * 0.95, uSheen * 1.12, 0.28 + 0.55 * ledStreak);
-    vec3 col = mix(deepMirror, windowCol, fromAbove ? (0.30 + 0.45 * fresnel) : snell * 0.55);
+    // Rich jewel-teal aquatic reflection (clear & luminous, never flat grey or invisible)
+    vec3 deepMirror = mix(uDeep * 0.85, uTint * 1.08, 0.42 + 0.48 * fresnel);
+    deepMirror = mix(deepMirror, uPlant * 0.85, 0.10 * (1.0 - snell));
+    vec3 windowCol = mix(uTint * 1.12, uSheen * 1.18, 0.34 + 0.55 * ledStreak);
+    vec3 col = mix(deepMirror, windowCol, fromAbove ? (0.42 + 0.45 * fresnel) : snell * 0.62);
 
-    // Add bright silvery liquid glints, LED bar reflection & bubble-break shimmer
-    col += uSheen * (glintSharp * 1.35 + glintSoft * 0.34 + ledStreak * 0.38 + sparkle * 0.28 + max(0.0, bRing) * 0.22);
-    col *= mix(0.28, 1.04, uBright);
+    // Bright silvery liquid glints, LED bar reflection & bubble-break ripple shimmer
+    col += uSheen * (glintSharp * 1.35 + glintSoft * 0.42 + ledStreak * 0.48 + sparkle * 0.46 + max(0.0, bRing) * 0.32);
+    col *= mix(0.32, 1.06, uBright);
 
     // Crisp luminous meniscus edge where the water meets the 4 Rimless low-iron glass walls
     float meniscus = 0.0;
     if (uTankClip > 0.5) {
-      float ex = smoothstep(10.42, 10.75, abs(vW.x));
-      float ez1 = smoothstep(-6.72, -7.05, vW.z);
-      float ez2 = smoothstep(3.72, 4.05, vW.z);
+      float ex = smoothstep(10.35, 10.75, abs(vW.x));
+      float ez1 = smoothstep(-6.65, -7.05, vW.z);
+      float ez2 = smoothstep(3.65, 4.05, vW.z);
       meniscus = max(ex, max(ez1, ez2));
-      col += uSheen * meniscus * 0.48 * uBright;
+      col += uSheen * meniscus * 0.68 * uBright;
     }
 
-    // Crystal-clear transparency: see-through in the center, glassy mirror at grazing angles & glints
+    // Balanced glass-clear transparency: unmistakably visible rippling water from both above & below
     float distFade = uTankClip > 0.5 ? 1.0 : (1.0 - smoothstep(14.0, 28.0, length(vW.xz - vec2(0.0, 2.0))));
-    float angleFade = uTankClip > 0.5 ? smoothstep(0.015, 0.10, abs(rd.y)) : smoothstep(0.10, 0.22, rd.y);
+    float angleFade = uTankClip > 0.5 ? smoothstep(0.01, 0.08, abs(rd.y)) : smoothstep(0.10, 0.22, rd.y);
     float baseAlpha = fromAbove
-      ? (0.16 + 0.48 * fresnel + glintSharp * 0.55 + ledStreak * 0.16 + meniscus * 0.35)
-      : (0.24 + 0.50 * fresnel + glintSharp * 0.55 + glintSoft * 0.14 + ledStreak * 0.18 + meniscus * 0.32);
-    float alpha = clamp(angleFade * baseAlpha * (0.45 + 0.55 * distFade), 0.0, 0.86);
+      ? (0.34 + 0.46 * fresnel + glintSharp * 0.60 + sparkle * 0.24 + ledStreak * 0.24 + meniscus * 0.48)
+      : (0.40 + 0.44 * fresnel + glintSharp * 0.58 + glintSoft * 0.18 + sparkle * 0.20 + ledStreak * 0.24 + meniscus * 0.44);
+    float alpha = clamp(angleFade * baseAlpha * (0.45 + 0.55 * distFade), 0.0, 0.88);
 
     gl_FragColor = vec4(col, alpha);
     #include <tonemapping_fragment>
