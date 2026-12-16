@@ -1,22 +1,28 @@
 import SwiftUI
-import AVFoundation
 import WebKit
+#if os(iOS)
+import AVFoundation
+import UIKit
+#elseif os(macOS)
+import AppKit
+#endif
 
 /// Aqua Clock: a planted aquarium whose fish gather every minute to tell the time.
 /// Version 2 opens on the 3D tank, and keeps the original 2D tank as an option in its settings.
 /// Both tanks are web apps bundled in `Web/` (so they work offline), shown full screen in a WKWebView.
 @main
 struct AquaClockApp: App {
-    #if targetEnvironment(macCatalyst)
+    #if os(macOS)
     @StateObject private var macState = MacBridge.shared
     #endif
 
     init() {
+        #if os(iOS)
         // Ambient: the water sound respects the silent switch and mixes with music and podcasts.
         try? AVAudioSession.sharedInstance().setCategory(.ambient, options: [.mixWithOthers])
         // A clock is made to be left running: keep the screen on.
         UIApplication.shared.isIdleTimerDisabled = true
-        #if targetEnvironment(macCatalyst)
+        #elseif os(macOS)
         MacBridge.shared.setKeepAwake(true)
         #endif
     }
@@ -25,14 +31,19 @@ struct AquaClockApp: App {
         WindowGroup {
             TankView()
                 .ignoresSafeArea()
+                #if os(iOS)
                 .statusBarHidden(true)
                 .persistentSystemOverlays(.hidden)
+                #endif
                 .background(Color(red: 0.04, green: 0.16, blue: 0.26))
-                #if targetEnvironment(macCatalyst)
+                #if os(macOS)
+                .frame(minWidth: 720, minHeight: 460)
                 .onAppear { MacWindow.configure() }
                 #endif
         }
-        #if targetEnvironment(macCatalyst)
+        #if os(macOS)
+        .defaultSize(width: 1280, height: 760)
+        .windowStyle(.hiddenTitleBar)
         .commands {
             CommandGroup(replacing: .appSettings) {
                 Button("Tank Settings…") { macState.run("toggleSettings") }
@@ -80,9 +91,7 @@ struct AquaClockApp: App {
     }
 }
 
-#if targetEnvironment(macCatalyst)
-import UIKit
-
+#if os(macOS)
 @MainActor
 final class MacBridge: ObservableObject {
     static let shared = MacBridge()
@@ -111,22 +120,28 @@ final class MacBridge: ObservableObject {
 }
 
 enum MacWindow {
-    /// A roomy full-bleed default window with a clean hidden title bar on the Mac.
+    /// Full-bleed native macOS window with transparent title bar.
     static func configure() {
-        for scene in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }) {
-            scene.sizeRestrictions?.minimumSize = CGSize(width: 720, height: 460)
-            scene.titlebar?.titleVisibility = .hidden
-            scene.titlebar?.toolbar = nil
-            scene.titlebar?.autoHidesToolbarInFullScreen = true
+        DispatchQueue.main.async {
+            for win in NSApp.windows {
+                win.titleVisibility = .hidden
+                win.titlebarAppearsTransparent = true
+                win.styleMask.insert(.fullSizeContentView)
+                win.backgroundColor = NSColor(red: 0.04, green: 0.16, blue: 0.26, alpha: 1)
+                win.isMovableByWindowBackground = false
+            }
         }
     }
 
-    /// Resize the active Mac window to a clean desk/studio preset without locking manual resizing.
+    /// Resize the active Mac window to a clean desk/studio preset.
     static func resize(width: CGFloat, height: CGFloat) {
-        guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else { return }
-        if #available(macCatalyst 16.0, *) {
-            scene.requestGeometryUpdate(.Mac(systemFrame: CGRect(x: 120, y: 120, width: width, height: height)))
-        }
+        guard let win = NSApp.keyWindow ?? NSApp.windows.first else { return }
+        var frame = win.frame
+        let centerX = frame.midX
+        let topY = frame.maxY
+        frame.size = CGSize(width: width, height: height)
+        frame.origin = CGPoint(x: centerX - width / 2, y: topY - height)
+        win.setFrame(frame, display: true, animate: true)
     }
 }
 #endif

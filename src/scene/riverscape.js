@@ -1023,6 +1023,7 @@ export async function createRiverscape(canvas, options = {}) {
   }
   setFishDetail(lite ? 22 : 34, lite ? 12 : 18);
 
+  const isMacApp = new URLSearchParams(location.search).get('mac') === '1';
   const devicePixels = window.devicePixelRatio || 1;
   const renderer = new THREE.WebGLRenderer({
     canvas,
@@ -1032,8 +1033,9 @@ export async function createRiverscape(canvas, options = {}) {
     // however dense the screen: that is exactly when it used to be.
     antialias: true,
     alpha: false,
-    powerPreference: 'high-performance',
+    powerPreference: isMacApp ? 'default' : 'high-performance',
   });
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); }, false);
   let basePixelRatio = 1;
   let resolutionScale = 1;
   /*
@@ -1095,7 +1097,7 @@ export async function createRiverscape(canvas, options = {}) {
   back.position.set(2, 10, -4);
   scene.add(back);
 
-  if (!lite) {
+  if (!lite && !isMacApp) {
     const pmrem = new THREE.PMREMGenerator(renderer);
     const envScene = new THREE.Scene();
     envScene.background = new THREE.Color('#2c4456');

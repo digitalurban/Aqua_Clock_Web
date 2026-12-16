@@ -1,5 +1,12 @@
 import SwiftUI
 import WebKit
+#if os(iOS)
+import UIKit
+typealias PlatformColor = UIColor
+#elseif os(macOS)
+import AppKit
+typealias PlatformColor = NSColor
+#endif
 
 /// Which tank the app shows. 3D is the default; the original 2D tank is one tap away in each tank's settings.
 enum Tank: String {
@@ -14,9 +21,9 @@ enum Tank: String {
         case .classic: return URL(string: "\(BundleSchemeHandler.scheme)://app/classic/index.html")!
         }
     }
-    var background: UIColor {
+    var background: PlatformColor {
         switch self {
-        case .threeD:  return UIColor(red: 0.04, green: 0.16, blue: 0.26, alpha: 1)   // the 3D page's #0a2a42
+        case .threeD:  return PlatformColor(red: 0.04, green: 0.16, blue: 0.26, alpha: 1)   // the 3D page's #0a2a42
         case .classic: return .black
         }
     }
@@ -56,6 +63,7 @@ private struct LaunchOverlay: View {
             .ignoresSafeArea()
 
             VStack(spacing: 16) {
+                #if os(iOS)
                 if let icon = UIImage(named: "AppIcon") ?? UIImage(named: "AppIcon-1024") {
                     Image(uiImage: icon)
                         .resizable()
@@ -64,6 +72,15 @@ private struct LaunchOverlay: View {
                         .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
                         .shadow(color: .black.opacity(0.45), radius: 18, y: 8)
                 }
+                #elseif os(macOS)
+                if let icon = NSApp.applicationIconImage {
+                    Image(nsImage: icon)
+                        .resizable()
+                        .aspectRatio(contentMode: .fit)
+                        .frame(width: 96, height: 96)
+                        .shadow(color: .black.opacity(0.45), radius: 18, y: 8)
+                }
+                #endif
 
                 HStack(spacing: 6) {
                     Text("Aqua Clock")
@@ -75,7 +92,6 @@ private struct LaunchOverlay: View {
                 }
 
                 ProgressView()
-                    .progressViewStyle(CircularProgressViewStyle(tint: Color(red: 0.48, green: 0.88, blue: 0.97)))
                     .scaleEffect(1.05)
                     .padding(.top, 4)
 
@@ -87,106 +103,127 @@ private struct LaunchOverlay: View {
     }
 }
 
-/// Hosts the tank in a WKWebView. Pages load from the custom `aquaclock://` scheme rather than `file://`,
-/// so ES modules and localStorage behave exactly as they do on the web. Each page asks to switch tanks
-/// with `webkit.messageHandlers.aquaclock.postMessage({ tank: '3d' | 'classic' })`.
+private func makeConfiguredWebView(coordinator: TankWebCoordinator) -> WKWebView {
+    let config = WKWebViewConfiguration()
+    config.setURLSchemeHandler(BundleSchemeHandler(), forURLScheme: BundleSchemeHandler.scheme)
+    config.userContentController.add(WeakMessageHandler(coordinator), name: "aquaclock")
+    config.mediaTypesRequiringUserActionForPlayback = []
+    #if os(iOS)
+    config.allowsInlineMediaPlayback = true
+    #endif
+    config.websiteDataStore = .default()
+    config.preferences.isElementFullscreenEnabled = false
+
+    let web = WKWebView(frame: CGRect(x: 0, y: 0, width: 1280, height: 760), configuration: config)
+    let tank = Tank.saved
+    #if os(iOS)
+    web.isOpaque = false
+    web.backgroundColor = tank.background
+    web.scrollView.backgroundColor = tank.background
+    web.scrollView.isScrollEnabled = false
+    web.scrollView.bounces = false
+    web.scrollView.contentInsetAdjustmentBehavior = .never
+    #elseif os(macOS)
+    web.setValue(false, forKey: "drawsBackground")
+    #endif
+    web.allowsLinkPreview = false
+    web.navigationDelegate = coordinator
+    web.uiDelegate = coordinator
+    #if DEBUG
+    if #available(iOS 16.4, macOS 13.3, *) { web.isInspectable = true }   // Safari > Develop
+    #endif
+    coordinator.web = web
+    #if os(macOS)
+    Task { @MainActor in MacBridge.shared.web = web }
+    #endif
+    var url = tank.url
+    #if os(macOS)
+    if tank == .threeD, let macUrl = URL(string: url.absoluteString + "?mac=1&quality=rich") { url = macUrl }
+    #endif
+    #if DEBUG
+    // For screenshots: launch with `-query "?light=dusk"` to open the tank at one look.
+    if let q = UserDefaults.standard.string(forKey: "query"), let u = URL(string: tank.url.absoluteString + q) { url = u }
+    #endif
+    web.load(URLRequest(url: url))
+    return web
+}
+
+#if os(iOS)
 private struct TankWebView: UIViewRepresentable {
     @Binding var isReady: Bool
+    func makeCoordinator() -> TankWebCoordinator { TankWebCoordinator(isReady: $isReady) }
+    func makeUIView(context: Context) -> WKWebView { makeConfiguredWebView(coordinator: context.coordinator) }
+    func updateUIView(_ uiView: WKWebView, context: Context) {}
+}
+#elseif os(macOS)
+private struct TankWebView: NSViewRepresentable {
+    @Binding var isReady: Bool
+    func makeCoordinator() -> TankWebCoordinator { TankWebCoordinator(isReady: $isReady) }
+    func makeNSView(context: Context) -> WKWebView { makeConfiguredWebView(coordinator: context.coordinator) }
+    func updateNSView(_ nsView: WKWebView, context: Context) {}
+}
+#endif
 
-    func makeCoordinator() -> Coordinator { Coordinator(isReady: $isReady) }
+final class TankWebCoordinator: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
+    weak var web: WKWebView?
+    private var isReady: Binding<Bool>
 
-    func makeUIView(context: Context) -> WKWebView {
-        let config = WKWebViewConfiguration()
-        config.setURLSchemeHandler(BundleSchemeHandler(), forURLScheme: BundleSchemeHandler.scheme)
-        config.userContentController.add(WeakMessageHandler(context.coordinator), name: "aquaclock")
-        config.mediaTypesRequiringUserActionForPlayback = []
-        config.allowsInlineMediaPlayback = true
-        config.websiteDataStore = .default()
-        config.preferences.isElementFullscreenEnabled = false
+    init(isReady: Binding<Bool>) {
+        self.isReady = isReady
+    }
 
-        let web = WKWebView(frame: .zero, configuration: config)
-        let tank = Tank.saved
-        web.isOpaque = false
+    private func markReady() {
+        DispatchQueue.main.async {
+            if !self.isReady.wrappedValue { self.isReady.wrappedValue = true }
+        }
+    }
+
+    private func openExternal(_ url: URL) {
+        #if os(iOS)
+        UIApplication.shared.open(url)
+        #elseif os(macOS)
+        NSWorkspace.shared.open(url)
+        #endif
+    }
+
+    /// Handles ready notifications and tank switches from the web app.
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard let body = message.body as? [String: Any] else { return }
+        if body["ready"] as? Bool == true {
+            markReady()
+            return
+        }
+        guard let name = body["tank"] as? String, let tank = Tank(rawValue: name), let web else { return }
+        UserDefaults.standard.set(tank.rawValue, forKey: Tank.key)
+        #if os(iOS)
         web.backgroundColor = tank.background
         web.scrollView.backgroundColor = tank.background
-        web.scrollView.isScrollEnabled = false
-        web.scrollView.bounces = false
-        web.scrollView.contentInsetAdjustmentBehavior = .never
-        web.allowsLinkPreview = false
-        web.navigationDelegate = context.coordinator
-        web.uiDelegate = context.coordinator
-        #if DEBUG
-        if #available(iOS 16.4, macCatalyst 16.4, *) { web.isInspectable = true }   // Safari > Develop
-        #endif
-        context.coordinator.web = web
-        #if targetEnvironment(macCatalyst)
-        Task { @MainActor in MacBridge.shared.web = web }
         #endif
         var url = tank.url
-        #if targetEnvironment(macCatalyst)
+        #if os(macOS)
         if tank == .threeD, let macUrl = URL(string: url.absoluteString + "?mac=1&quality=rich") { url = macUrl }
         #endif
-        #if DEBUG
-        // For screenshots: launch with `-query "?light=dusk"` to open the tank at one look.
-        if let q = UserDefaults.standard.string(forKey: "query"), let u = URL(string: tank.url.absoluteString + q) { url = u }
-        #endif
         web.load(URLRequest(url: url))
-        return web
     }
 
-    func updateUIView(_ uiView: WKWebView, context: Context) {}
-
-    final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
-        weak var web: WKWebView?
-        private var isReady: Binding<Bool>
-
-        init(isReady: Binding<Bool>) {
-            self.isReady = isReady
-        }
-
-        private func markReady() {
-            DispatchQueue.main.async {
-                if !self.isReady.wrappedValue { self.isReady.wrappedValue = true }
-            }
-        }
-
-        /// Handles ready notifications and tank switches from the web app.
-        func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
-            guard let body = message.body as? [String: Any] else { return }
-            if body["ready"] as? Bool == true {
-                markReady()
-                return
-            }
-            guard let name = body["tank"] as? String, let tank = Tank(rawValue: name), let web else { return }
-            UserDefaults.standard.set(tank.rawValue, forKey: Tank.key)
-            web.backgroundColor = tank.background
-            web.scrollView.backgroundColor = tank.background
-            var url = tank.url
-            #if targetEnvironment(macCatalyst)
-            if tank == .threeD, let macUrl = URL(string: url.absoluteString + "?mac=1&quality=rich") { url = macUrl }
-            #endif
-            web.load(URLRequest(url: url))
-        }
-
-        /// Fallback so the loading overlay always clears cleanly (including for the 2D Classic tank).
-        func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { self.markReady() }
-        }
-
-        /// Links to the outside world (credits, GitHub) open in the browser, not inside the app.
-        func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
-            if let url = action.request.url, url.scheme != BundleSchemeHandler.scheme, action.navigationType == .linkActivated {
-                UIApplication.shared.open(url); decisionHandler(.cancel); return
-            }
-            decisionHandler(.allow)
-        }
-        func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
-            if let url = action.request.url { UIApplication.shared.open(url) }
-            return nil
-        }
-        /// If the web content process is ever killed (memory pressure), just reload the tank.
-        func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { webView.reload() }
+    /// Fallback so the loading overlay always clears cleanly (including for the 2D Classic tank).
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { self.markReady() }
     }
+
+    /// Links to the outside world (credits, GitHub) open in the browser, not inside the app.
+    func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        if let url = action.request.url, url.scheme != BundleSchemeHandler.scheme, action.navigationType == .linkActivated {
+            openExternal(url); decisionHandler(.cancel); return
+        }
+        decisionHandler(.allow)
+    }
+    func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
+        if let url = action.request.url { openExternal(url) }
+        return nil
+    }
+    /// If the web content process is ever killed (memory pressure), just reload the tank.
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { webView.reload() }
 }
 
 /// WKUserContentController holds its handlers strongly; this keeps it from holding the coordinator in a cycle.
