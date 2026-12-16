@@ -11664,6 +11664,10 @@ async function createRiverscape(canvas, options = {}) {
         else if ((e.key === 's' || e.key === 'S') && !e.metaKey && !e.ctrlKey && !e.altKey && !/^(INPUT|TEXTAREA)$/.test((e.target || {}).tagName || '')) openSettings(!settingsOpen());
       }, true);
       applySettings();
+      // Notify native iOS/macOS host that the 3D aquarium is live so the loading screen fades away cleanly
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        try { window.webkit?.messageHandlers?.aquaclock?.postMessage({ ready: true }); } catch (e) {}
+      }));
       // Enhanced macOS native bridge: connects Mac menu bar commands & keyboard shortcuts to the live 3D aquarium
       {
         const isMacApp = new URLSearchParams(location.search).get('mac') === '1' || /Mac/i.test(navigator.platform || '');

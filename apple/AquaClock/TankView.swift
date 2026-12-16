@@ -22,11 +22,78 @@ enum Tank: String {
     }
 }
 
+/// Hosts the aquarium WKWebView beneath a brief native launch screen while WebGL2 shaders compile.
+struct TankView: View {
+    @State private var isReady = false
+
+    var body: some View {
+        ZStack {
+            TankWebView(isReady: $isReady)
+                .ignoresSafeArea()
+
+            if !isReady {
+                LaunchOverlay()
+                    .transition(.opacity.animation(.easeOut(duration: 0.45)))
+                    .allowsHitTesting(false)
+            }
+        }
+        .animation(.easeOut(duration: 0.45), value: isReady)
+    }
+}
+
+private struct LaunchOverlay: View {
+    var body: some View {
+        ZStack {
+            LinearGradient(
+                colors: [
+                    Color(red: 0.02, green: 0.10, blue: 0.17),
+                    Color(red: 0.04, green: 0.18, blue: 0.29),
+                    Color(red: 0.02, green: 0.08, blue: 0.14),
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .ignoresSafeArea()
+
+            VStack(spacing: 16) {
+                if let icon = UIImage(named: "AppIcon") ?? UIImage(named: "AppIcon-1024") {
+                    Image(uiImage: icon)
+                        .resizable()
+                        .aspectRatio(contentMode: .fit)
+                        .frame(width: 88, height: 88)
+                        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                        .shadow(color: .black.opacity(0.45), radius: 18, y: 8)
+                }
+
+                HStack(spacing: 6) {
+                    Text("Aqua Clock")
+                        .font(.system(size: 28, weight: .bold, design: .rounded))
+                        .foregroundColor(.white)
+                    Text("Vr2")
+                        .font(.system(size: 28, weight: .bold, design: .rounded))
+                        .foregroundColor(Color(red: 0.48, green: 0.88, blue: 0.97))
+                }
+
+                ProgressView()
+                    .progressViewStyle(CircularProgressViewStyle(tint: Color(red: 0.48, green: 0.88, blue: 0.97)))
+                    .scaleEffect(1.05)
+                    .padding(.top, 4)
+
+                Text("Preparing your 3D aquarium…")
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundColor(Color.white.opacity(0.68))
+            }
+        }
+    }
+}
+
 /// Hosts the tank in a WKWebView. Pages load from the custom `aquaclock://` scheme rather than `file://`,
 /// so ES modules and localStorage behave exactly as they do on the web. Each page asks to switch tanks
 /// with `webkit.messageHandlers.aquaclock.postMessage({ tank: '3d' | 'classic' })`.
-struct TankView: UIViewRepresentable {
-    func makeCoordinator() -> Coordinator { Coordinator() }
+private struct TankWebView: UIViewRepresentable {
+    @Binding var isReady: Bool
+
+    func makeCoordinator() -> Coordinator { Coordinator(isReady: $isReady) }
 
     func makeUIView(context: Context) -> WKWebView {
         let config = WKWebViewConfiguration()
@@ -71,15 +138,39 @@ struct TankView: UIViewRepresentable {
 
     final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
         weak var web: WKWebView?
+        private var isReady: Binding<Bool>
 
-        /// A tank asked for the other one: remember the choice and load it.
+        init(isReady: Binding<Bool>) {
+            self.isReady = isReady
+        }
+
+        private func markReady() {
+            DispatchQueue.main.async {
+                if !self.isReady.wrappedValue { self.isReady.wrappedValue = true }
+            }
+        }
+
+        /// Handles ready notifications and tank switches from the web app.
         func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
-            guard let body = message.body as? [String: Any], let name = body["tank"] as? String,
-                  let tank = Tank(rawValue: name), let web else { return }
+            guard let body = message.body as? [String: Any] else { return }
+            if body["ready"] as? Bool == true {
+                markReady()
+                return
+            }
+            guard let name = body["tank"] as? String, let tank = Tank(rawValue: name), let web else { return }
             UserDefaults.standard.set(tank.rawValue, forKey: Tank.key)
             web.backgroundColor = tank.background
             web.scrollView.backgroundColor = tank.background
-            web.load(URLRequest(url: tank.url))
+            var url = tank.url
+            #if targetEnvironment(macCatalyst)
+            if tank == .threeD, let macUrl = URL(string: url.absoluteString + "?mac=1&quality=rich") { url = macUrl }
+            #endif
+            web.load(URLRequest(url: url))
+        }
+
+        /// Fallback so the loading overlay always clears cleanly (including for the 2D Classic tank).
+        func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { self.markReady() }
         }
 
         /// Links to the outside world (credits, GitHub) open in the browser, not inside the app.
