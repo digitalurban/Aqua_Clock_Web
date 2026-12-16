@@ -489,9 +489,10 @@
           <div id="set-fresh-hero-wrap">
             <div class="set-sublabel">Centerpiece fish</div>
             <div class="seg" id="set-fresh-hero" role="group" aria-label="Freshwater centerpiece fish">
-              <button type="button" data-h="angels" aria-pressed="true">Angelfish</button>
+              <button type="button" data-h="angels" aria-pressed="true">Angels</button>
               <button type="button" data-h="discus" aria-pressed="false">Discus</button>
               <button type="button" data-h="koi" aria-pressed="false">Koi</button>
+              <button type="button" data-h="goldfish" aria-pressed="false">Goldfish</button>
               <button type="button" data-h="none" aria-pressed="false">None</button>
             </div>
           </div>
@@ -7296,7 +7297,7 @@ function buildAnatomicalFish(spec) {
 }
 
 function makeSpeciesMaterial(species, phase) {
-  const isMetallic = species === 'angel' || species === 'angel_koi' || species === 'discus';
+  const isMetallic = species === 'angel' || species === 'angel_koi' || species === 'discus' || species === 'goldfish' || species === 'goldfish_calico';
   const mat = new THREE.MeshStandardMaterial({
     color: 0xffffff,
     roughness: isMetallic ? 0.22 : 0.26,
@@ -7470,6 +7471,63 @@ function makeSpeciesMaterial(species, phase) {
     }
     diffuseColor.rgb = col;
     diffuseColor.a = 1.0;
+  ` : species === 'goldfish' ? /* glsl */ `
+    // Classic Metallic Fancy Fantail Goldfish (Carassius auratus)
+    vec3 burntOrange = vec3(0.98, 0.26, 0.02);
+    vec3 liquidGold = vec3(1.0, 0.58, 0.06);
+    vec3 pearlBelly = vec3(1.0, 0.88, 0.62);
+    vec3 col = mix(pearlBelly, liquidGold, smoothstep(0.08, 0.48, vUv.y));
+    col = mix(col, burntOrange, smoothstep(0.54, 0.96, vUv.y));
+    // Subtle metallic sheen along the flank
+    vec3 vDir = normalize(vViewPosition);
+    float ndv = abs(dot(normalize(vNormal), vDir));
+    col += vec3(0.24, 0.14, 0.02) * pow(1.0 - ndv, 2.2);
+    ${gillGLSL}
+    // Larger carp-style pearlescent overlapping scales
+    vec2 sg = vec2(vUv.x * 26.0, vUv.y * 18.0);
+    sg.x += mod(floor(sg.y), 2.0) * 0.5;
+    float sc = 1.0 - smoothstep(0.14, 0.50, length(fract(sg) - 0.5));
+    col *= 0.90 + sc * 0.20;
+    float eDist = length((vLocal.xy - vec2(0.355, 0.065)) / 0.056);
+    if (eDist < 1.0 && abs(vLocal.z) > 0.025) {
+      vec3 iris = mix(vec3(1.0, 0.78, 0.22), vec3(0.52, 0.26, 0.04), smoothstep(0.45, 1.0, eDist));
+      col = mix(iris, col, smoothstep(0.80, 1.0, eDist));
+      col = mix(vec3(0.012, 0.012, 0.018), col, smoothstep(0.34, 0.56, eDist));
+      float glint = 1.0 - smoothstep(0.0, 0.25, length((vLocal.xy - vec2(0.370, 0.080)) / 0.056));
+      col = mix(col, vec3(1.0, 1.0, 0.98), glint * 0.92);
+    }
+    diffuseColor.rgb = col;
+    diffuseColor.a = 1.0;
+  ` : species === 'goldfish_calico' ? /* glsl */ `
+    // Sarasa Red-and-White Fancy Fantail Goldfish
+    vec3 pearlWhite = vec3(0.98, 0.96, 0.93);
+    vec3 silverSide = vec3(0.92, 0.93, 0.95);
+    vec3 crimsonOrange = vec3(0.98, 0.22, 0.03);
+    vec3 col = mix(pearlWhite, silverSide, smoothstep(0.25, 0.85, vUv.y) * 0.45);
+    // Bold Sarasa crimson-orange cap on crown & sweeping dorsal saddle
+    float cap = smoothstep(0.55, 0.25, vUv.x) * smoothstep(0.36, 0.68, vUv.y);
+    float saddle = exp(-pow((vUv.x - 0.58) / 0.20, 2.0)) * smoothstep(0.32, 0.64, vUv.y);
+    float tailPatch = smoothstep(0.76, 0.92, vUv.x) * smoothstep(0.20, 0.55, vUv.y);
+    float mask = clamp(cap * 1.05 + saddle * 1.05 + tailPatch * 0.85, 0.0, 1.0);
+    col = mix(col, crimsonOrange, smoothstep(0.35, 0.62, mask));
+    vec3 vDir = normalize(vViewPosition);
+    float ndv = abs(dot(normalize(vNormal), vDir));
+    col += vec3(0.14, 0.14, 0.16) * pow(1.0 - ndv, 2.2);
+    ${gillGLSL}
+    vec2 sg = vec2(vUv.x * 26.0, vUv.y * 18.0);
+    sg.x += mod(floor(sg.y), 2.0) * 0.5;
+    float sc = 1.0 - smoothstep(0.14, 0.50, length(fract(sg) - 0.5));
+    col *= 0.91 + sc * 0.18;
+    float eDist = length((vLocal.xy - vec2(0.355, 0.065)) / 0.056);
+    if (eDist < 1.0 && abs(vLocal.z) > 0.025) {
+      vec3 iris = mix(vec3(0.96, 0.82, 0.45), vec3(0.45, 0.28, 0.10), smoothstep(0.45, 1.0, eDist));
+      col = mix(iris, col, smoothstep(0.80, 1.0, eDist));
+      col = mix(vec3(0.012, 0.012, 0.018), col, smoothstep(0.34, 0.56, eDist));
+      float glint = 1.0 - smoothstep(0.0, 0.25, length((vLocal.xy - vec2(0.370, 0.080)) / 0.056));
+      col = mix(col, vec3(1.0, 1.0, 0.98), glint * 0.92);
+    }
+    diffuseColor.rgb = col;
+    diffuseColor.a = 1.0;
   ` : /* glsl */ `
     // Yellow Tang (Zebrasoma flavescens)
     vec3 lemon = vec3(1.0, 0.88, 0.05);
@@ -7527,6 +7585,24 @@ function makeSpeciesMaterial(species, phase) {
     c = mix(c, vec3(0.35, 0.72, 1.0), rays * 0.22);
     diffuseColor.rgb = c;
     diffuseColor.a = clamp(mix(0.90, 0.44, smoothstep(0.25, 1.0, vUv.y)) + rays * 0.14, 0.0, 0.95);
+  ` : species === 'goldfish' ? /* glsl */ `
+    // Gossamer flowing tangerine-to-pearl veil fins
+    float rays = pow(0.5 + 0.5 * cos(vUv.x * 125.0), 5.0);
+    vec3 baseC = mix(vec3(1.0, 0.42, 0.04), vec3(1.0, 0.92, 0.78), smoothstep(0.10, 0.88, vUv.y));
+    baseC = mix(baseC, vec3(1.0, 0.98, 0.92), rays * 0.35);
+    float alpha = mix(0.84, 0.24, smoothstep(0.12, 1.0, vUv.y)) + rays * 0.16;
+    alpha *= (1.0 - smoothstep(0.86, 1.0, vUv.y) * 0.58);
+    diffuseColor.rgb = baseC;
+    diffuseColor.a = clamp(alpha, 0.0, 0.92);
+  ` : species === 'goldfish_calico' ? /* glsl */ `
+    // Silky pearl-white gossamer veil fins with soft orange base tint
+    float rays = pow(0.5 + 0.5 * cos(vUv.x * 125.0), 5.0);
+    vec3 baseC = mix(vec3(1.0, 0.44, 0.14), vec3(0.98, 0.97, 0.96), smoothstep(0.05, 0.55, vUv.y));
+    baseC = mix(baseC, vec3(1.0, 1.0, 1.0), rays * 0.34);
+    float alpha = mix(0.82, 0.24, smoothstep(0.12, 1.0, vUv.y)) + rays * 0.16;
+    alpha *= (1.0 - smoothstep(0.86, 1.0, vUv.y) * 0.58);
+    diffuseColor.rgb = baseC;
+    diffuseColor.a = clamp(alpha, 0.0, 0.90);
   ` : species === 'bluetang' ? /* glsl */ `
     float rays = pow(0.5 + 0.5 * cos(vUv.x * 110.0), 6.0);
     if (vPart > 1.5 && vPart < 2.5) {
@@ -7858,34 +7934,100 @@ function buildYellowTangGeo() {
   });
 }
 
+function buildGoldfishGeo() {
+  // Plump Fancy Fantail / Ryukin Goldfish with high dorsal sail and twin flowing veil caudal lobes
+  return buildAnatomicalFish({
+    length: 1.02,
+    eye: { x: 0.355, y: 0.065, r: 0.056 },
+    stations: [
+      [0.00,  0.01, -0.02, 0.018],
+      [0.08,  0.11, -0.09, 0.085],
+      [0.20,  0.22, -0.18, 0.145],
+      [0.36,  0.30, -0.26, 0.180],
+      [0.54,  0.31, -0.27, 0.172],
+      [0.72,  0.22, -0.19, 0.120],
+      [0.86,  0.11, -0.09, 0.062],
+      [1.00,  0.05, -0.05, 0.024],
+    ],
+    fins: [
+      // High flowing dorsal sail
+      {
+        part: 1, rays: 26, steps: 10, flexBase: 0.20, flexTip: 0.85,
+        hinge: (t) => [0.16 - t * 0.44, 0.29 - t * 0.11, 0],
+        mid:   (t) => [0.04 - t * 0.56, 0.48 + Math.sin(t * Math.PI) * 0.12 - t * 0.16, 0],
+        tip:   (t) => [-0.14 - t * 0.52, 0.62 * Math.sin(t * Math.PI * 0.82 + 0.18) + 0.12, 0],
+      },
+      // Twin parted gossamer fantail caudal lobes (left & right)
+      ...[1, -1].map((side) => ({
+        part: 2, rays: 26, steps: 12, flexBase: 0.72, flexTip: 1.55,
+        hinge: (t) => [-0.49, 0.06 - t * 0.12, side * 0.014],
+        mid:   (t) => [-0.74, 0.24 - t * 0.48, side * (0.08 + 0.05 * Math.sin(t * Math.PI))],
+        tip:   (t) => {
+          const lobe = Math.abs(t - 0.5) * 2.0; // forked veil notch in center, sweeping tips
+          const reach = 0.46 + 0.16 * lobe;
+          const spread = (0.5 - t) * 0.92;
+          return [-0.50 - reach, spread, side * (0.14 + 0.07 * lobe)];
+        },
+      })),
+      // Flowing anal veil fin
+      {
+        part: 1, rays: 16, steps: 8, flexBase: 0.52, flexTip: 1.05,
+        hinge: (t) => [-0.18 - t * 0.22, -0.21 + t * 0.09, 0],
+        mid:   (t) => [-0.28 - t * 0.26, -0.35 + t * 0.06, 0],
+        tip:   (t) => [-0.44 - t * 0.22, -0.44 + t * 0.14, 0],
+      },
+      // Paired flowing pelvic & pectoral fins
+      ...[1, -1].flatMap((side) => [
+        {
+          part: 3, rays: 12, steps: 8, flexBase: 0.18, flexTip: 0.68,
+          hinge: (t) => [0.22 - t * 0.06, -0.10 - t * 0.05, side * 0.145],
+          mid:   (t) => [0.06 - t * 0.10, -0.18 - t * 0.06, side * 0.24],
+          tip:   (t) => [-0.14 - t * 0.12, -0.25 - t * 0.06, side * (0.28 + 0.04 * Math.sin(t * Math.PI))],
+        },
+        {
+          part: 1, rays: 10, steps: 7, flexBase: 0.30, flexTip: 0.78,
+          hinge: (t) => [0.04 - t * 0.10, -0.25, side * 0.06],
+          mid:   (t) => [-0.06 - t * 0.12, -0.36, side * 0.12],
+          tip:   (t) => [-0.22 - t * 0.12, -0.45, side * 0.14],
+        },
+      ]),
+    ],
+  });
+}
+
 function createExtraFish(scene, { ground }) {
   const freshAngelsGroup = new THREE.Group();
   const freshDiscusGroup = new THREE.Group();
   const freshKoiGroup = new THREE.Group();
+  const freshGoldfishGroup = new THREE.Group();
   const saltGroup = new THREE.Group();
 
   freshAngelsGroup.visible = true;
   freshDiscusGroup.visible = false;
   freshKoiGroup.visible = false;
+  freshGoldfishGroup.visible = false;
   saltGroup.visible = false;
 
-  scene.add(freshAngelsGroup, freshDiscusGroup, freshKoiGroup, saltGroup);
+  scene.add(freshAngelsGroup, freshDiscusGroup, freshKoiGroup, freshGoldfishGroup, saltGroup);
 
   const angelGeo = buildAngelfishGeo();
   const discusGeo = buildDiscusGeo();
+  const goldfishGeo = buildGoldfishGeo();
   const flameGeo = buildFlameAngelGeo();
   const blueTangGeo = buildBlueTangGeo();
   const yellowTangGeo = buildYellowTangGeo();
 
   const swimmers = [];
   let currentBiome = 'freshwater';
-  let currentFreshHero = 'angels'; // 'angels' | 'discus' | 'koi'
+  let currentFreshHero = 'angels'; // 'angels' | 'discus' | 'koi' | 'goldfish' | 'none'
   let showShowcase = true;
 
   const SPECIES_LABEL = {
     angel: 'Silver Angelfish',
     angel_koi: 'Koi Angelfish',
     discus: 'Turquoise Discus',
+    goldfish: 'Fancy Goldfish',
+    goldfish_calico: 'Sarasa Goldfish',
     bluetang: 'Regal Blue Tang',
     yellowtang: 'Yellow Tang',
     flameangel: 'Flame Angelfish',
@@ -7955,6 +8097,16 @@ function createExtraFish(scene, { ground }) {
     bounds: { xMin: -5.0, xMax: 5.0, yMin: 1.9, yMax: 4.8, zMin: -2.0, zMax: 1.5 }, bobAmp: 0.05,
   });
 
+  // Freshwater preset 4: Two Fancy Fantail Goldfish (Metallic Gold + Sarasa Red & White)
+  addSwimmer(freshGoldfishGroup, goldfishGeo, 'goldfish', {
+    x: -2.6, y: 3.1, z: 0.2, scale: 1.24, speed: 0.44, turnRate: 1.5, yaw: 0.15,
+    bounds: { xMin: -5.4, xMax: 5.4, yMin: 1.9, yMax: 5.0, zMin: -2.2, zMax: 1.6 }, bobAmp: 0.06,
+  });
+  addSwimmer(freshGoldfishGroup, goldfishGeo, 'goldfish_calico', {
+    x: 2.7, y: 3.4, z: -0.6, scale: 1.18, speed: 0.42, turnRate: 1.45, yaw: Math.PI - 0.18,
+    bounds: { xMin: -5.4, xMax: 5.4, yMin: 1.9, yMax: 5.0, zMin: -2.2, zMax: 1.6 }, bobAmp: 0.055,
+  });
+
   // Saltwater Reef: Regal Blue Tang, Yellow Tang & Flame Reef Angelfish (plus untouched Clownfish!)
   addSwimmer(saltGroup, blueTangGeo, 'bluetang', {
     x: -2.0, y: 3.8, z: -0.4, scale: 1.12, speed: 1.02, turnRate: 2.4, yaw: 0.1,
@@ -7974,6 +8126,7 @@ function createExtraFish(scene, { ground }) {
     freshAngelsGroup.visible = showShowcase && !salt && currentFreshHero === 'angels';
     freshDiscusGroup.visible = showShowcase && !salt && currentFreshHero === 'discus';
     freshKoiGroup.visible = showShowcase && !salt && currentFreshHero === 'koi';
+    freshGoldfishGroup.visible = showShowcase && !salt && currentFreshHero === 'goldfish';
     saltGroup.visible = showShowcase && salt;
   }
 
@@ -8037,7 +8190,7 @@ function createExtraFish(scene, { ground }) {
       syncVisibility();
     },
     setFreshStyle(style) {
-      currentFreshHero = ['angels', 'discus', 'koi', 'none'].includes(style) ? style : 'angels';
+      currentFreshHero = ['angels', 'discus', 'koi', 'goldfish', 'none'].includes(style) ? style : 'angels';
       syncVisibility();
     },
     setShowcase(on) {
@@ -8049,11 +8202,12 @@ function createExtraFish(scene, { ground }) {
     dispose() {
       angelGeo.dispose();
       discusGeo.dispose();
+      goldfishGeo.dispose();
       flameGeo.dispose();
       blueTangGeo.dispose();
       yellowTangGeo.dispose();
       for (const s of swimmers) s.mesh.material.dispose();
-      scene.remove(freshAngelsGroup, freshDiscusGroup, freshKoiGroup, saltGroup);
+      scene.remove(freshAngelsGroup, freshDiscusGroup, freshKoiGroup, freshGoldfishGroup, saltGroup);
     },
   };
 }
@@ -11453,7 +11607,7 @@ async function createRiverscape(canvas, options = {}) {
         if (sw) sw.hidden = !salt;
         if (fhw) fhw.hidden = !settings.showcase;
         const bh = $s('set-biome-hint');
-        const heroNames = { angels: 'Angelfish', discus: 'Turquoise Discus', koi: 'Koi Angelfish' };
+        const heroNames = { angels: 'Angelfish', discus: 'Turquoise Discus', koi: 'Koi Angelfish', goldfish: 'Fancy Goldfish' };
         const freshNames = { neon: 'Neon Tetras', cardinal: 'Cardinal Tetras', ember: 'Ember Tetras' };
         const saltNames = { anthias: 'Lyretail Anthias', damsel: 'Yellowtail Damselfish', gramma: 'Royal Grammas' };
         if (bh) {

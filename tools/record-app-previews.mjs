@@ -71,19 +71,46 @@ async function renderTarget(target, portOffset) {
     outFile,
   ], { stdio: ['pipe', 'inherit', 'inherit'] });
 
+const START = new Date(2026, 11, 16, 10, 10, 0).getTime();
+const timeShim = `(() => {
+  const RD = Date;
+  let vt = ${START};
+  let vp = 1000;
+  const q = [];
+  class VDate extends RD {
+    constructor(...a) { a.length ? super(...a) : super(vt); }
+    static now() { return vt; }
+  }
+  window.Date = VDate;
+  performance.now = () => vp;
+  window.requestAnimationFrame = (cb) => (q.push(cb), q.length);
+  window.cancelAnimationFrame = () => {};
+  window.__step = (ms) => {
+    vt += ms;
+    vp += ms;
+    const l = q.splice(0);
+    for (const cb of l) cb(vp);
+  };
+})();`;
+
   try {
     await send('Page.enable');
     await send('Runtime.enable');
     await send('Emulation.setDeviceMetricsOverride', {
       width: target.width, height: target.height, deviceScaleFactor: 1, mobile: target.mobile,
     });
-    await send('Page.navigate', { url: 'http://localhost:8765/tank.html?view=full&quality=rich&light=day' });
-    for (let i = 0; i < 120; i++) { await sleep(150); if (await ev('!!window.__aqua').catch(() => false)) break; }
+    await send('Page.addScriptToEvaluateOnNewDocument', { source: timeShim });
+    await send('Page.navigate', { url: 'http://localhost:8766/tank.html?view=full&quality=rich&light=day' });
+    for (let i = 0; i < 120; i++) {
+      await sleep(150);
+      if (await ev('window.__step && window.__step(33.333); !!window.__aqua').catch(() => false)) break;
+    }
 
     await ev(`(() => {
       const s = document.createElement('style');
       s.textContent = \`
-        body > *:not(#scene):not(#pv-ui) { opacity: 0 !important; pointer-events: none !important; }
+        body > *:not(#scene):not(#pv-ui) { display: none !important; opacity: 0 !important; pointer-events: none !important; }
+        #scene { opacity: 1 !important; transition: none !important; }
         #pv-ui { position: fixed; inset: 0; pointer-events: none; z-index: 9999; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif; }
         #pv-cap { position: absolute; left: 6%; right: 6%; top: ${target.mobile ? '9%' : '6.5%'}; text-align: center; transition: opacity 0.25s; opacity: 0; }
         #pv-kicker { font-size: ${Math.round(target.width * 0.024)}px; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; color: #7be0f6; text-shadow: 0 2px 14px rgba(0,0,0,0.65); margin-bottom: ${Math.round(target.width * 0.012)}px; }
@@ -103,7 +130,7 @@ async function renderTarget(target, portOffset) {
       const H = window.__aqua;
       H.setFullView(true); H.setFishCount(96); H.setBubbles(1.0);
       H.setCreature('shrimp', true); H.setCreature('crabs', true); H.setCreature('snails', true);
-      H.advance(3.0);
+      for (let w = 0; w < 60; w++) window.__step(33.333);
 
       const fovBoost = ${target.fovBoost};
       let phase = -1;
@@ -200,7 +227,7 @@ async function renderTarget(target, portOffset) {
             H.camera.lookAt(0, 4.6, -1.5);
           };
         }
-        H.advance(dt);
+        window.__step(dt * 1000);
       };
     })()`);
 
@@ -219,7 +246,8 @@ async function renderTarget(target, portOffset) {
   } finally {
     ws.close();
     chrome.kill('SIGTERM');
-    rmSync(profile, { recursive: true, force: true });
+    await sleep(300);
+    try { rmSync(profile, { recursive: true, force: true }); } catch {}
   }
 }
 
